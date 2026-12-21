@@ -20,9 +20,7 @@ jobs:
         xcode-version: latest-stable
 
     - name: Build (Debug)
+      shell: bash
       run: |
-        xcodebuild -project "Drive Up.xcodeproj" -scheme "Drive Up" -configuration Debug build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO | tail -20
-
-    - name: Build Summary
-      if: always()
-      run: echo "Build completed with exit code $?"
+        set -euo pipefail
+        xcodebuild -project "Drive Up.xcodeproj" -scheme "Drive Up" -configuration Debug build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
