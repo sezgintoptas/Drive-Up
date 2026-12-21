@@ -27,7 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     @objc private func openPermissionsSettings() {
-        openSettings(initialTab: .permissions)
+        showSettingsWindow(initialTab: .permissions)
     }
     
     private func setupPopover() {
@@ -119,11 +119,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @available(macOS 14.0, *)
     @objc func openSettings() {
-        openSettings(initialTab: nil)
+        showSettingsWindow(initialTab: nil)
     }
 
     @available(macOS 14.0, *)
-    func openSettings(initialTab: SettingsTab?) {
+    func showSettingsWindow(initialTab: SettingsTab?) {
         if let tab = initialTab {
             SettingsNavigationState.shared.selectedTab = tab
         }
