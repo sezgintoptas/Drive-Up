@@ -5,22 +5,27 @@ struct DropZoneView: View {
     let name: String
     var zoneData: DropZone?
     @State private var isTargeted: Bool = false
-    // HIG patterns/drag-and-drop.md: drop kabul edilince kısa onay görseli
     @State private var didAcceptDrop: Bool = false
     @Binding var isProcessing: Bool
     @Binding var errorMessage: String?
 
-    // HIG color: semantic + accent renk, dark mode uyumlu
     private var strokeColor: Color {
         if didAcceptDrop { return .green }
         return isTargeted ? .accentColor : Color(nsColor: .separatorColor)
     }
+
     private var fillColor: Color {
         if didAcceptDrop { return .green.opacity(0.12) }
         return isTargeted ? .accentColor.opacity(0.12) : Color(nsColor: .controlBackgroundColor).opacity(0.5)
     }
-    private var iconColor: Color { didAcceptDrop ? .green : (isTargeted ? .accentColor : .secondary) }
-    private var textColor: Color { didAcceptDrop ? .green : (isTargeted ? .accentColor : .primary) }
+
+    private var iconColor: Color {
+        didAcceptDrop ? .green : (isTargeted ? .accentColor : .secondary)
+    }
+
+    private var textColor: Color {
+        didAcceptDrop ? .green : (isTargeted ? .accentColor : .primary)
+    }
 
     var body: some View {
         ZStack {
@@ -53,34 +58,7 @@ struct DropZoneView: View {
             openInFinder()
         }
         .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-            let isOptionPressed = NSEvent.modifierFlags.contains(.option)
-            // P2-9: Çoklu dosya desteği
-            let fileProviders = providers.filter { $0.canLoadObject(ofClass: URL.self) }
-            guard !fileProviders.isEmpty else { return false }
-
-            isProcessing = true
-            withAnimation { didAcceptDrop = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                withAnimation { didAcceptDrop = false }
-            }
-
-            let totalFiles = fileProviders.count
-            var processedCount = 0
-
-            for provider in fileProviders {
-                _ = provider.loadObject(ofClass: URL.self) { url, error in
-                    if let fileURL = url {
-                        DispatchQueue.main.async {
-                            self.handleFileDrop(sourceURL: fileURL, isCopy: isOptionPressed)
-                        }
-                    }
-                    processedCount += 1
-                    if processedCount >= totalFiles {
-                        DispatchQueue.main.async { self.isProcessing = false }
-                    }
-                }
-            }
-            return true
+            handleDrop(providers: providers)
         }
     }
 
@@ -92,90 +70,122 @@ struct DropZoneView: View {
     }
 
     private func openInFinder() {
-        if let zone = zoneData {
-            do {
-                try BookmarkHelper.shared.accessResource(from: zone.bookmarkData) { destinationFolderURL in
-                    NSWorkspace.shared.open(destinationFolderURL)
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Klasör açılamadı: \(error.localizedDescription)"
-                }
+        guard let zone = zoneData else { return }
+        do {
+            try BookmarkHelper.shared.accessResource(from: zone.bookmarkData) { destinationFolderURL in
+                NSWorkspace.shared.open(destinationFolderURL)
             }
+        } catch {
+            errorMessage = "Klasör açılamadı: \(error.localizedDescription)"
         }
     }
 
-    private func handleFileDrop(sourceURL: URL, isCopy: Bool) {
+    private func handleDrop(providers: [NSItemProvider]) -> Bool {
+        let isCopy = NSEvent.modifierFlags.contains(.option)
+        let fileProviders = providers.filter { $0.canLoadObject(ofClass: URL.self) }
+        guard !fileProviders.isEmpty else { return false }
+
+        isProcessing = true
+        withAnimation { didAcceptDrop = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            withAnimation { didAcceptDrop = false }
+        }
+
+        let group = DispatchGroup()
+        let urlLock = NSLock()
+        var loadedURLs: [URL] = []
+
+        for provider in fileProviders {
+            group.enter()
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                if let fileURL = url {
+                    urlLock.lock()
+                    loadedURLs.append(fileURL)
+                    urlLock.unlock()
+                }
+                group.leave()
+            }
+        }
+
+        group.notify(queue: .main) {
+            guard !loadedURLs.isEmpty else {
+                isProcessing = false
+                return
+            }
+            processDroppedFiles(loadedURLs, isCopy: isCopy)
+        }
+        return true
+    }
+
+    private func processDroppedFiles(_ sourceURLs: [URL], isCopy: Bool) {
         if let zone = zoneData {
             DispatchQueue.global(qos: .userInitiated).async {
-                let sourceSecured = sourceURL.startAccessingSecurityScopedResource()
+                var lastError: Error?
                 do {
                     try BookmarkHelper.shared.accessResource(from: zone.bookmarkData) { destinationFolderURL in
-                        self.processFileSync(sourceURL: sourceURL, destinationFolderURL: destinationFolderURL, isCopy: isCopy)
+                        lastError = transferBatch(sourceURLs, to: destinationFolderURL, isCopy: isCopy)
                     }
                 } catch {
-                    DispatchQueue.main.async {
-                        self.errorMessage = error.localizedDescription
-                        self.isProcessing = false
-                    }
+                    lastError = error
                 }
-                if sourceSecured { sourceURL.stopAccessingSecurityScopedResource() }
-            }
-        } else {
-            let panel = NSOpenPanel()
-            panel.message = isCopy ? "Dosyanın kopyalanacağı klasörü seçin" : "Dosyanın taşınacağı klasörü seçin"
-            panel.prompt = isCopy ? "Buraya Kopyala" : "Buraya Taşı"
-            panel.canChooseFiles = false
-            panel.canChooseDirectories = true
-            panel.allowsMultipleSelection = false
-
-            NSApp.activate(ignoringOtherApps: true)
-
-            panel.begin { response in
-                if response == .OK, let destinationFolderURL = panel.url {
-                    DispatchQueue.global(qos: .userInitiated).async {
-                        let sourceSecured = sourceURL.startAccessingSecurityScopedResource()
-                        let targetSecured = destinationFolderURL.startAccessingSecurityScopedResource()
-                        self.processFileSync(sourceURL: sourceURL, destinationFolderURL: destinationFolderURL, isCopy: isCopy)
-                        if targetSecured { destinationFolderURL.stopAccessingSecurityScopedResource() }
-                        if sourceSecured { sourceURL.stopAccessingSecurityScopedResource() }
+                DispatchQueue.main.async {
+                    if let error = lastError {
+                        errorMessage = error.localizedDescription
                     }
-                } else {
-                    DispatchQueue.main.async { self.isProcessing = false }
+                    isProcessing = false
+                }
+            }
+            return
+        }
+
+        let panel = NSOpenPanel()
+        panel.message = isCopy ? "Dosyaların kopyalanacağı klasörü seçin" : "Dosyaların taşınacağı klasörü seçin"
+        panel.prompt = isCopy ? "Buraya Kopyala" : "Buraya Taşı"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+
+        NSApp.activate(ignoringOtherApps: true)
+
+        panel.begin { response in
+            guard response == .OK, let destinationFolderURL = panel.url else {
+                DispatchQueue.main.async { isProcessing = false }
+                return
+            }
+
+            DispatchQueue.global(qos: .userInitiated).async {
+                let targetSecured = destinationFolderURL.startAccessingSecurityScopedResource()
+                let lastError = transferBatch(sourceURLs, to: destinationFolderURL, isCopy: isCopy)
+                if targetSecured { destinationFolderURL.stopAccessingSecurityScopedResource() }
+
+                DispatchQueue.main.async {
+                    if let error = lastError {
+                        errorMessage = error.localizedDescription
+                    }
+                    isProcessing = false
                 }
             }
         }
     }
 
-    private func processFileSync(sourceURL: URL, destinationFolderURL: URL, isCopy: Bool) {
-        let fileManager = FileManager.default
-        let fileName = sourceURL.lastPathComponent
-        var destinationURL = destinationFolderURL.appendingPathComponent(fileName)
-
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            let nameWithoutExtension = sourceURL.deletingPathExtension().lastPathComponent
-            let fileExtension = sourceURL.pathExtension
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyyMMdd_HHmmss"
-            let dateString = formatter.string(from: Date())
-            let newFileName = fileExtension.isEmpty
-                ? "\(nameWithoutExtension)_\(dateString)"
-                : "\(nameWithoutExtension)_\(dateString).\(fileExtension)"
-            destinationURL = destinationFolderURL.appendingPathComponent(newFileName)
-        }
-
-        do {
-            if isCopy {
-                try fileManager.copyItem(at: sourceURL, to: destinationURL)
-            } else {
-                try fileManager.moveItem(at: sourceURL, to: destinationURL)
+    private func transferBatch(_ sourceURLs: [URL], to destinationFolderURL: URL, isCopy: Bool) -> Error? {
+        var lastError: Error?
+        for sourceURL in sourceURLs {
+            let sourceSecured = sourceURL.startAccessingSecurityScopedResource()
+            defer {
+                if sourceSecured { sourceURL.stopAccessingSecurityScopedResource() }
             }
-            NotificationManager.shared.sendNotification(sourceURL: sourceURL, destinationURL: destinationURL, isCopy: isCopy)
-        } catch {
-            DispatchQueue.main.async {
-                self.errorMessage = "Dosya işlenemedi: \(error.localizedDescription)"
+            do {
+                try FileTransferService.shared.transfer(
+                    sourceURL: sourceURL,
+                    to: destinationFolderURL,
+                    isCopy: isCopy
+                )
+            } catch {
+                lastError = error
             }
         }
+        return lastError
     }
 }
 
@@ -193,7 +203,6 @@ struct PopoverContentView: View {
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                // HIG: App name header
                 HStack {
                     Text("Drive Up")
                         .font(.headline)
@@ -238,7 +247,6 @@ struct PopoverContentView: View {
             .padding(20)
             .frame(width: 320, height: 380)
 
-            // HIG: İşlem sırasında overlay
             if isProcessing {
                 Color(nsColor: .windowBackgroundColor).opacity(0.6)
                     .ignoresSafeArea()
@@ -258,7 +266,6 @@ struct PopoverContentView: View {
                 .accessibilityAddTraits(.updatesFrequently)
             }
         }
-        // P0-4: Hata mesajı alert'i
         .alert("İşlem Başarısız", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }

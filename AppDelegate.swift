@@ -27,7 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     @objc private func openPermissionsSettings() {
-        openSettings()
+        openSettings(initialTab: .permissions)
     }
     
     private func setupPopover() {
@@ -119,8 +119,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @available(macOS 14.0, *)
     @objc func openSettings() {
+        openSettings(initialTab: nil)
+    }
+
+    @available(macOS 14.0, *)
+    func openSettings(initialTab: SettingsTab?) {
+        if let tab = initialTab {
+            SettingsNavigationState.shared.selectedTab = tab
+        }
         NSApp.activate(ignoringOtherApps: true)
-        // Var olan pencere varsa öne getir, yoksa yeni oluştur
         if let window = settingsWindow, window.isVisible {
             window.makeKeyAndOrderFront(nil)
             return

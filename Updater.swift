@@ -1,21 +1,28 @@
 import Foundation
 import AppKit
 
-// URLSessionDownloadDelegate NSObject gerektirdiğinden ayrı bir yardımcı sınıfa taşıdık
 private class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
     var onProgress: ((Double) -> Void)?
     var onFinished: ((URL) -> Void)?
     var onError: ((Error) -> Void)?
 
-    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
-                    didWriteData bytesWritten: Int64, totalBytesWritten: Int64,
-                    totalBytesExpectedToWrite: Int64) {
-        let progress = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64,
+        totalBytesExpectedToWrite: Int64
+    ) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        let progress = min(max(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite), 0.0), 1.0)
         DispatchQueue.main.async { self.onProgress?(progress) }
     }
 
-    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
-                    didFinishDownloadingTo location: URL) {
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didFinishDownloadingTo location: URL
+    ) {
         DispatchQueue.main.async { self.onFinished?(location) }
     }
 
@@ -26,15 +33,14 @@ private class DownloadDelegate: NSObject, URLSessionDownloadDelegate {
     }
 }
 
-class Updater: ObservableObject {
+final class Updater: ObservableObject {
     static let shared = Updater()
 
     @Published var isChecking = false
     @Published var isDownloading = false
     @Published var downloadProgress: Double = 0.0
 
-    // GITHUB DEĞERLERİ
-    let githubOwner = "gengreener"
+    let githubOwner = "sezgintoptas"
     let githubRepo = "Drive-Up"
 
     private var downloadTask: URLSessionDownloadTask?
@@ -55,8 +61,8 @@ class Updater: ObservableObject {
             DispatchQueue.main.async {
                 self?.isDownloading = false
                 self?.downloadProgress = 0.0
+                self?.showPrompt(title: "İndirme Hatası", text: "Güncelleme indirilemedi: \(error.localizedDescription)")
             }
-            self?.showPrompt(title: "İndirme Hatası", text: "Güncelleme indirilemedi: \(error.localizedDescription)")
         }
     }
 
@@ -64,7 +70,10 @@ class Updater: ObservableObject {
         DispatchQueue.main.async { self.isChecking = true }
 
         let urlString = "https://api.github.com/repos/\(githubOwner)/\(githubRepo)/releases/latest"
-        guard let url = URL(string: urlString) else { return }
+        guard let url = URL(string: urlString) else {
+            DispatchQueue.main.async { self.isChecking = false }
+            return
+        }
 
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github.v3+json", forHTTPHeaderField: "Accept")
@@ -95,7 +104,7 @@ class Updater: ObservableObject {
                 }
 
                 let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-                let latestVersion = tagName.replacingOccurrences(of: "v", with: "")
+                let latestVersion = tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName
 
                 if latestVersion.compare(currentVersion, options: .numeric) == .orderedDescending {
                     self.askToUpdate(version: latestVersion, url: downloadURL)
@@ -114,7 +123,6 @@ class Updater: ObservableObject {
         alert.addButton(withTitle: "Daha Sonra")
 
         NSApp.activate(ignoringOtherApps: true)
-
         if alert.runModal() == .alertFirstButtonReturn {
             startDownload(url: url)
         }
@@ -127,6 +135,10 @@ class Updater: ObservableObject {
         }
         downloadTask = session.downloadTask(with: url)
         downloadTask?.resume()
+    }
+
+    private func shellQuote(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     private func installUpdate(from location: URL) {
@@ -151,13 +163,14 @@ class Updater: ObservableObject {
             }
 
             let currentAppURL = Bundle.main.bundleURL
+            let destinationDir = currentAppURL.deletingLastPathComponent()
             let scriptPath = tempDir.appendingPathComponent("update_script.sh").path
             let scriptContent = """
             #!/bin/bash
             sleep 2
-            rm -rf "\(currentAppURL.path)"
-            mv "\(appURL.path)" "\(currentAppURL.deletingLastPathComponent().path)/"
-            open "\(currentAppURL.path)"
+            rm -rf \(shellQuote(currentAppURL.path))
+            mv \(shellQuote(appURL.path)) \(shellQuote(destinationDir.path))/
+            open \(shellQuote(currentAppURL.path))
             """
 
             try scriptContent.write(toFile: scriptPath, atomically: true, encoding: .utf8)
@@ -171,22 +184,23 @@ class Updater: ObservableObject {
 
             let task = Process()
             task.executableURL = URL(fileURLWithPath: "/bin/bash")
-            task.arguments = ["-c", "nohup \(scriptPath) > /dev/null 2>&1 &"]
+            task.arguments = ["-c", "nohup \(shellQuote(scriptPath)) > /dev/null 2>&1 &"]
             try task.run()
 
             NSApplication.shared.terminate(nil)
-
         } catch {
             showPrompt(title: "Hata", text: "Güncelleme yüklenirken hata oluştu: \(error.localizedDescription)")
         }
     }
 
     private func showPrompt(title: String, text: String) {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = text
-        alert.addButton(withTitle: "Tamam")
-        NSApp.activate(ignoringOtherApps: true)
-        alert.runModal()
+        DispatchQueue.main.async {
+            let alert = NSAlert()
+            alert.messageText = title
+            alert.informativeText = text
+            alert.addButton(withTitle: "Tamam")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
     }
 }

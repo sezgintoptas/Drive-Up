@@ -21,6 +21,11 @@
 		E73133E82F5F8600009F2353 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73133E72F5F8600009F2353 /* HotkeyManager.swift */; };
 		E73133F92F5F8700009F2353 /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73133F82F5F8700009F2353 /* PermissionManager.swift */; };
 		E73134092F5F8800009F2353 /* ConflictChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134082F5F8800009F2353 /* ConflictChecker.swift */; };
+		E73134102F5F8900009F2353 /* FileTransferService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134112F5F8900009F2353 /* FileTransferService.swift */; };
+		E73134122F5F8900009F2353 /* FoldersSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134132F5F8900009F2353 /* FoldersSettingsView.swift */; };
+		E73134142F5F8900009F2353 /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */; };
+		E73134162F5F8900009F2353 /* PermissionsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */; };
+		E73134182F5F8900009F2353 /* TransferHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134192F5F8900009F2353 /* TransferHistoryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +44,11 @@
 		E73134082F5F8800009F2353 /* ConflictChecker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConflictChecker.swift; sourceTree = "<group>"; };
 		F33125F34BF6F020A6A01221 /* DriveUpApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveUpApp.swift; sourceTree = "<group>"; };
 		F5E6E7DE86B19254E6ABAD75 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
+		E73134112F5F8900009F2353 /* FileTransferService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FileTransferService.swift; sourceTree = "<group>"; };
+		E73134132F5F8900009F2353 /* FoldersSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoldersSettingsView.swift; sourceTree = "<group>"; };
+		E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderView.swift; sourceTree = "<group>"; };
+		E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionsSettingsView.swift; sourceTree = "<group>"; };
+		E73134192F5F8900009F2353 /* TransferHistoryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransferHistoryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +87,11 @@
 				29EC65B6F75F8063A85AF378 /* SettingsView.swift */,
 				27570CFAF4A9D7D26D48560D /* Updater.swift */,
 				E73133D62F5F8500009F2353 /* TransferLogger.swift */,
+				E73134112F5F8900009F2353 /* FileTransferService.swift */,
+				E73134132F5F8900009F2353 /* FoldersSettingsView.swift */,
+				E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */,
+				E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */,
+				E73134192F5F8900009F2353 /* TransferHistoryView.swift */,
 			);
 			name = "Drive Up";
 			path = .;
@@ -183,6 +198,11 @@
 				844567F71770E7944186B2B7 /* PopoverContentView.swift in Sources */,
 				6B817F69695ADC8038343F28 /* SettingsView.swift in Sources */,
 				ABFABA47CDB5A2BF49391595 /* Updater.swift in Sources */,
+				E73134102F5F8900009F2353 /* FileTransferService.swift in Sources */,
+				E73134122F5F8900009F2353 /* FoldersSettingsView.swift in Sources */,
+				E73134142F5F8900009F2353 /* ShortcutRecorderView.swift in Sources */,
+				E73134162F5F8900009F2353 /* PermissionsSettingsView.swift in Sources */,
+				E73134182F5F8900009F2353 /* TransferHistoryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -201,19 +221,7 @@
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = F4Z6Y3B8R6;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
-				ENABLE_FILE_ACCESS_MOVIES_FOLDER = readwrite;
-				ENABLE_FILE_ACCESS_MUSIC_FOLDER = readwrite;
-				ENABLE_FILE_ACCESS_PICTURE_FOLDER = readwrite;
-				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
-				ENABLE_RESOURCE_ACCESS_BLUETOOTH = YES;
-				ENABLE_RESOURCE_ACCESS_CALENDARS = YES;
-				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
-				ENABLE_RESOURCE_ACCESS_CONTACTS = YES;
-				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
-				ENABLE_RESOURCE_ACCESS_PRINTING = YES;
-				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -222,7 +230,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.driveup.app;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
@@ -241,19 +249,7 @@
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = F4Z6Y3B8R6;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
-				ENABLE_FILE_ACCESS_MOVIES_FOLDER = readwrite;
-				ENABLE_FILE_ACCESS_MUSIC_FOLDER = readwrite;
-				ENABLE_FILE_ACCESS_PICTURE_FOLDER = readwrite;
-				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
-				ENABLE_RESOURCE_ACCESS_BLUETOOTH = YES;
-				ENABLE_RESOURCE_ACCESS_CALENDARS = YES;
-				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
-				ENABLE_RESOURCE_ACCESS_CONTACTS = YES;
-				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
-				ENABLE_RESOURCE_ACCESS_PRINTING = YES;
-				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -262,7 +258,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.driveup.app;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;

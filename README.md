@@ -22,14 +22,14 @@
 
 ### GitHub Release'ten (Önerilen)
 
-1. [Releases](https://github.com/gengreener/Drive-Up/releases/latest) sayfasından `DriveUp.app.zip` dosyasını indirin
+1. [Releases](https://github.com/sezgintoptas/Drive-Up/releases/latest) sayfasından `DriveUp.app.zip` dosyasını indirin
 2. ZIP'i açın ve `Drive Up.app`'ı **Uygulamalar** klasörüne taşıyın
 3. İlk açılışta sağ tıklayıp "Aç"ı seçin (unsigned uygulama uyarısı)
 
 ### Kaynak Koddan Derleme
 
 ```bash
-git clone https://github.com/gengreener/Drive-Up.git
+git clone https://github.com/sezgintoptas/Drive-Up.git
 cd Drive-Up
 open "Drive Up.xcodeproj"
 # Xcode'da ⌘R ile çalıştırın
@@ -52,7 +52,7 @@ open "Drive Up.xcodeproj"
 
 ## 🛠️ Geliştirme
 
-- **Platform:** macOS 13.0+
+- **Platform:** macOS 14.0+
 - **Dil:** Swift 5.9+
 - **Framework:** SwiftUI + AppKit
 - **CI/CD:** GitHub Actions
@@ -61,17 +61,25 @@ open "Drive Up.xcodeproj"
 
 ```
 Drive Up/
-├── DriveUpApp.swift          # App entry point
-├── AppDelegate.swift         # Menu bar + popover + settings window
-├── PopoverContentView.swift  # Drop zone grid + drag-drop işlemleri
-├── SettingsView.swift        # Hedef klasör yönetimi + güncelleme + ayarlar
-├── DropZoneModel.swift       # DropZone modeli + DropZoneManager singleton
-├── BookmarkHelper.swift      # Sandbox security-scoped bookmark
-├── NotificationManager.swift # macOS bildirimleri + undo
-├── TransferLogger.swift      # Dosya transfer geçmişi
-├── Updater.swift             # GitHub Releases otomatik güncelleme
-├── Info.plist                # App yapılandırması
-└── Drive Up.entitlements     # Sandbox izinleri
+├── DriveUpApp.swift             # App entry point
+├── AppDelegate.swift            # Menu bar + popover + settings window
+├── PopoverContentView.swift     # Drop zone grid + drag-drop işlemleri
+├── FileTransferService.swift    # Ortak taşıma/kopyalama ve çakışma önleme servisi
+├── SettingsView.swift           # Ayarlar kabuğu + Genel + Hakkında
+├── FoldersSettingsView.swift    # Hedef klasör yönetimi ve detay paneli
+├── ShortcutRecorderView.swift   # Güvenli kısayol kaydedici
+├── PermissionsSettingsView.swift # Sistem izinleri ekranı
+├── TransferHistoryView.swift    # Transfer geçmişi ekranı
+├── DropZoneModel.swift          # DropZone modeli + DropZoneManager singleton
+├── BookmarkHelper.swift         # Sandbox security-scoped bookmark
+├── HotkeyManager.swift          # Global kısayol ve Finder entegrasyonu
+├── ConflictChecker.swift        # Kısayol çakışma kontrolü
+├── PermissionManager.swift      # İzin denetimi ve yönlendirme
+├── NotificationManager.swift    # macOS bildirimleri + undo
+├── TransferLogger.swift         # Thread-safe dosya transfer geçmişi
+├── Updater.swift                # GitHub Releases otomatik güncelleme
+├── Info.plist                   # App yapılandırması
+└── Drive Up.entitlements        # Sandbox izinleri
 ```
 
 ## 📄 Lisans

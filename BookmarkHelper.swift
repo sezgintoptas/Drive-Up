@@ -67,7 +67,9 @@ class BookmarkHelper {
         if isStale {
             // Stale bookmark yenileme denemesi — başarısız olursa yine de devam et
             if let newData = renewBookmark(for: url) {
-                DropZoneManager.shared.updateBookmark(for: url, newData: newData)
+                DispatchQueue.main.async {
+                    DropZoneManager.shared.updateBookmark(for: url, newData: newData)
+                }
             }
         }
 

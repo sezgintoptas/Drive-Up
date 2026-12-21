@@ -35,7 +35,7 @@ struct ConflictChecker {
 
         // 3. Uygulama içi çakışma kontrolü
         let zones = DropZoneManager.shared.dropZones
-        for (index, zone) in zones.enumerated() {
+        for zone in zones {
             if let excludeID = excludingZoneID, zone.id == excludeID { continue }
 
             let binding = zone.shortcutBinding
@@ -126,9 +126,6 @@ struct ConflictChecker {
         for kc in numberKeyCodes {
             list[ShortcutKey(keyCode: kc, modifiers: cmd)] = "Finder/tarayıcı sekme kısayolu ile çakışabilir"
         }
-
-        // F11 — Masaüstünü Göster
-        list[ShortcutKey(keyCode: UInt16(kVK_F11), modifiers: 0)] = "Masaüstünü Göster (F11)"
 
         return list
     }()

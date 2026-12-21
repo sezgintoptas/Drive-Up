@@ -1,38 +1,56 @@
 import Foundation
 import AppKit
-import Carbon
-import UserNotifications
+import Combine
 
 /// Finder'da seçili dosyaları global klavye kısayollarıyla hedef zone'lara gönderen yönetici.
-/// Kısayollar artık dinamik olarak DropZoneManager'dan okunur (özel veya varsayılan ⌃⌥1–⌃⌥9).
-class HotkeyManager {
+final class HotkeyManager {
     static let shared = HotkeyManager()
+
+    private struct ActiveShortcut {
+        let zoneID: UUID
+        let keyCode: UInt16
+        let modifiers: NSEvent.ModifierFlags
+    }
 
     private var globalMonitor: Any?
     private var localMonitor: Any?
+    private var cancellable: AnyCancellable?
+    private var activeShortcuts: [ActiveShortcut] = []
+    private let relevantModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
 
-    private init() {}
+    private init() {
+        cancellable = DropZoneManager.shared.$dropZones
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] zones in
+                self?.rebuildShortcutCache(from: zones)
+            }
+    }
+
+    private func rebuildShortcutCache(from zones: [DropZone]) {
+        activeShortcuts = zones.compactMap { zone in
+            guard let binding = zone.shortcutBinding, binding.isEnabled else { return nil }
+            let flags = NSEvent.ModifierFlags(rawValue: binding.modifierFlags)
+                .intersection(relevantModifiers)
+            return ActiveShortcut(zoneID: zone.id, keyCode: binding.keyCode, modifiers: flags)
+        }
+    }
 
     // MARK: - Erişilebilirlik İzni
 
-    /// Erişilebilirlik izni kontrolü. İzin yoksa macOS izin dialogunu tetikler.
     @discardableResult
     func checkAccessibilityPermission() -> Bool {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    /// Erişilebilirlik izni var mı kontrol eder (dialog göstermeden).
     var isAccessibilityGranted: Bool {
         AXIsProcessTrusted()
     }
 
     // MARK: - Başlat / Durdur
 
-    /// Global ve local event monitor'ları kurar. Erişilebilirlik izni yoksa kullanıcıdan ister.
     func start() {
-        if !checkAccessibilityPermission() {
-            print("⌨️ HotkeyManager: Erişilebilirlik izni bekleniyor…")
+        guard checkAccessibilityPermission() else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
                 self?.retryStartIfNeeded()
             }
@@ -52,6 +70,8 @@ class HotkeyManager {
     }
 
     private func setupMonitors() {
+        guard globalMonitor == nil && localMonitor == nil else { return }
+
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handleKeyEvent(event)
         }
@@ -61,7 +81,6 @@ class HotkeyManager {
             }
             return event
         }
-        print("⌨️ HotkeyManager: Global kısayollar aktif (dinamik)")
     }
 
     func stop() {
@@ -73,28 +92,27 @@ class HotkeyManager {
             NSEvent.removeMonitor(monitor)
             localMonitor = nil
         }
-        print("⌨️ HotkeyManager: Global kısayollar devre dışı.")
     }
 
-    // MARK: - Event İşleme (Dinamik)
+    // MARK: - Event İşleme
 
-    /// Gelen tuş olayını tüm zone kısayollarıyla karşılaştırır.
     @discardableResult
     private func handleKeyEvent(_ event: NSEvent) -> Bool {
-        let zones = DropZoneManager.shared.dropZones
-        let eventFlags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        let eventFlags = event.modifierFlags.intersection(relevantModifiers)
+        let eventFlagsWithoutCommand = eventFlags.subtracting(.command)
 
-        for (index, zone) in zones.enumerated() {
-            // Zone'un efektif kısayolunu al (özel veya varsayılan)
-            guard let binding = zone.shortcutBinding,
-                  binding.isEnabled else { continue }
+        for shortcut in activeShortcuts {
+            guard event.keyCode == shortcut.keyCode else { continue }
 
-            let bindingFlags = NSEvent.ModifierFlags(rawValue: binding.modifierFlags)
-                .intersection([.command, .control, .option, .shift])
+            let bindingUsesCommand = shortcut.modifiers.contains(.command)
+            let isMatch = bindingUsesCommand
+                ? (eventFlags == shortcut.modifiers)
+                : (eventFlagsWithoutCommand == shortcut.modifiers)
 
-            if event.keyCode == binding.keyCode && eventFlags == bindingFlags {
+            if isMatch {
+                let isCopy = !bindingUsesCommand && eventFlags.contains(.command)
                 DispatchQueue.main.async {
-                    self.transferFinderSelection(toZoneIndex: index)
+                    self.transferFinderSelection(toZoneID: shortcut.zoneID, isCopy: isCopy)
                 }
                 return true
             }
@@ -104,55 +122,64 @@ class HotkeyManager {
 
     // MARK: - Finder Entegrasyonu
 
-    private func transferFinderSelection(toZoneIndex index: Int) {
-        let manager = DropZoneManager.shared
-
-        guard index < manager.dropZones.count else {
-            let zone = manager.dropZones.indices.contains(index) ? manager.dropZones[index] : nil
-            showErrorNotification(
+    private func transferFinderSelection(toZoneID zoneID: UUID, isCopy: Bool) {
+        guard let zone = DropZoneManager.shared.dropZones.first(where: { $0.id == zoneID }) else {
+            NotificationManager.shared.sendErrorNotification(
                 title: "Kısayol Hatası",
                 body: "Hedef klasör bulunamadı."
             )
             return
         }
 
-        let zone = manager.dropZones[index]
-
-        guard let fileURLs = getFinderSelection(), !fileURLs.isEmpty else {
-            showErrorNotification(
-                title: "Dosya Seçilmedi",
-                body: "Finder'da seçili dosya bulunamadı. Önce dosya(ları) seçin."
-            )
-            return
-        }
-
-        // Command tuşu ile kopyalama
-        let isCopy = NSEvent.modifierFlags.contains(.command)
+        let bookmarkData = zone.bookmarkData
+        let zoneName = zone.name
 
         DispatchQueue.global(qos: .userInitiated).async {
+            guard let fileURLs = self.getFinderSelection(), !fileURLs.isEmpty else {
+                NotificationManager.shared.sendErrorNotification(
+                    title: "Dosya Seçilmedi",
+                    body: "Finder'da seçili dosya bulunamadı. Önce dosya(ları) seçin."
+                )
+                return
+            }
+
+            var transferredURLs: [URL] = []
+
             do {
-                try BookmarkHelper.shared.accessResource(from: zone.bookmarkData) { destinationFolderURL in
+                try BookmarkHelper.shared.accessResource(from: bookmarkData) { destinationFolderURL in
                     for sourceURL in fileURLs {
-                        self.processFile(
-                            sourceURL: sourceURL,
-                            destinationFolderURL: destinationFolderURL,
-                            isCopy: isCopy,
-                            zoneName: zone.name
-                        )
+                        do {
+                            let destURL = try FileTransferService.shared.transfer(
+                                sourceURL: sourceURL,
+                                to: destinationFolderURL,
+                                isCopy: isCopy
+                            )
+                            transferredURLs.append(destURL)
+                        } catch {
+                            let action = isCopy ? "kopyalanamadı" : "taşınamadı"
+                            NotificationManager.shared.sendErrorNotification(
+                                title: "Transfer Başarısız",
+                                body: "\"\(sourceURL.lastPathComponent)\" \(action): \(error.localizedDescription)"
+                            )
+                        }
                     }
                 }
             } catch {
+                NotificationManager.shared.sendErrorNotification(
+                    title: "Erişim Hatası",
+                    body: "\(zoneName) klasörüne erişilemedi: \(error.localizedDescription)"
+                )
+                return
+            }
+
+            if !transferredURLs.isEmpty {
                 DispatchQueue.main.async {
-                    self.showErrorNotification(
-                        title: "Erişim Hatası",
-                        body: "\(zone.name) klasörüne erişilemedi: \(error.localizedDescription)"
-                    )
+                    NSWorkspace.shared.activateFileViewerSelecting(transferredURLs)
                 }
             }
         }
     }
 
-    /// AppleScript ile Finder'da seçili dosya URL'lerini döndürür.
     private func getFinderSelection() -> [URL]? {
         let script = """
         tell application "Finder"
@@ -188,71 +215,5 @@ class HotkeyManager {
             .map { URL(fileURLWithPath: $0) }
 
         return urls.isEmpty ? nil : urls
-    }
-
-    // MARK: - Dosya İşleme
-
-    private func processFile(sourceURL: URL, destinationFolderURL: URL, isCopy: Bool, zoneName: String) {
-        let fileManager = FileManager.default
-        let fileName = sourceURL.lastPathComponent
-        var destinationURL = destinationFolderURL.appendingPathComponent(fileName)
-
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            let nameWithoutExtension = sourceURL.deletingPathExtension().lastPathComponent
-            let fileExtension = sourceURL.pathExtension
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyyMMdd_HHmmss"
-            let dateString = formatter.string(from: Date())
-            let newFileName = fileExtension.isEmpty
-                ? "\(nameWithoutExtension)_\(dateString)"
-                : "\(nameWithoutExtension)_\(dateString).\(fileExtension)"
-            destinationURL = destinationFolderURL.appendingPathComponent(newFileName)
-        }
-
-        do {
-            if isCopy {
-                try fileManager.copyItem(at: sourceURL, to: destinationURL)
-            } else {
-                try fileManager.moveItem(at: sourceURL, to: destinationURL)
-            }
-
-            NotificationManager.shared.sendNotification(
-                sourceURL: sourceURL,
-                destinationURL: destinationURL,
-                isCopy: isCopy
-            )
-
-            DispatchQueue.main.async {
-                NSWorkspace.shared.activateFileViewerSelecting([destinationURL])
-            }
-        } catch {
-            DispatchQueue.main.async {
-                self.showErrorNotification(
-                    title: "Transfer Başarısız",
-                    body: "\"\(fileName)\" \(isCopy ? "kopyalanamadı" : "taşınamadı"): \(error.localizedDescription)"
-                )
-            }
-        }
-    }
-
-    // MARK: - Bildirimler
-
-    private func showErrorNotification(title: String, body: String) {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.sound = .defaultCritical
-
-        let request = UNNotificationRequest(
-            identifier: UUID().uuidString,
-            content: content,
-            trigger: nil
-        )
-
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error {
-                print("❌ Hata bildirimi gönderilemedi: \(error.localizedDescription)")
-            }
-        }
     }
 }

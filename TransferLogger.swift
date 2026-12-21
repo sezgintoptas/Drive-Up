@@ -8,11 +8,18 @@ struct TransferRecord: Codable, Identifiable {
     let isCopy: Bool
     let timestamp: Date
 
-    var formattedDate: String {
+    private static let formatterLock = NSLock()
+    private static let displayFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .short
         formatter.timeStyle = .short
-        return formatter.string(from: timestamp)
+        return formatter
+    }()
+
+    var formattedDate: String {
+        Self.formatterLock.lock()
+        defer { Self.formatterLock.unlock() }
+        return Self.displayFormatter.string(from: timestamp)
     }
 
     var actionDescription: String {
@@ -20,33 +27,48 @@ struct TransferRecord: Codable, Identifiable {
     }
 }
 
-class TransferLogger {
+final class TransferLogger {
     static let shared = TransferLogger()
+
     private let defaultsKey = "driveUpTransferLog"
     private let maxRecords = 100
+    private let queue = DispatchQueue(label: "com.driveup.transferlogger")
 
     private init() {}
 
     func log(sourceURL: URL, destinationURL: URL, isCopy: Bool) {
-        var records = loadRecords()
-        let record = TransferRecord(
-            fileName: sourceURL.lastPathComponent,
-            sourcePath: sourceURL.deletingLastPathComponent().path,
-            destinationPath: destinationURL.deletingLastPathComponent().path,
-            isCopy: isCopy,
-            timestamp: Date()
-        )
-        records.insert(record, at: 0)
+        queue.async { [self] in
+            var records = readRecordsLocked()
+            let record = TransferRecord(
+                fileName: sourceURL.lastPathComponent,
+                sourcePath: sourceURL.deletingLastPathComponent().path,
+                destinationPath: destinationURL.deletingLastPathComponent().path,
+                isCopy: isCopy,
+                timestamp: Date()
+            )
+            records.insert(record, at: 0)
 
-        // Maksimum kayıt sayısını aşmayı önle
-        if records.count > maxRecords {
-            records = Array(records.prefix(maxRecords))
+            if records.count > maxRecords {
+                records = Array(records.prefix(maxRecords))
+            }
+
+            writeRecordsLocked(records)
         }
-
-        save(records)
     }
 
     func loadRecords() -> [TransferRecord] {
+        queue.sync {
+            readRecordsLocked()
+        }
+    }
+
+    func clearAll() {
+        queue.sync {
+            UserDefaults.standard.removeObject(forKey: defaultsKey)
+        }
+    }
+
+    private func readRecordsLocked() -> [TransferRecord] {
         guard let data = UserDefaults.standard.data(forKey: defaultsKey),
               let decoded = try? JSONDecoder().decode([TransferRecord].self, from: data) else {
             return []
@@ -54,11 +76,7 @@ class TransferLogger {
         return decoded
     }
 
-    func clearAll() {
-        UserDefaults.standard.removeObject(forKey: defaultsKey)
-    }
-
-    private func save(_ records: [TransferRecord]) {
+    private func writeRecordsLocked(_ records: [TransferRecord]) {
         if let encoded = try? JSONEncoder().encode(records) {
             UserDefaults.standard.set(encoded, forKey: defaultsKey)
         }
