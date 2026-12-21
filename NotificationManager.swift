@@ -60,6 +60,13 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    func sendInfoNotification(title: String, body: String) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            guard settings.authorizationStatus == .authorized else { return }
+            self.sendSimpleNotification(title: title, body: body, isCritical: false)
+        }
+    }
+
     func sendErrorNotification(title: String, body: String) {
         sendSimpleNotification(title: title, body: body, isCritical: true)
     }
@@ -105,7 +112,7 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         case "SHOW_IN_FINDER", UNNotificationDefaultActionIdentifier:
             NSWorkspace.shared.activateFileViewerSelecting([destinationURL])
         case "UNDO_ACTION":
-            undoTransfer(sourceURL: sourceURL, destinationURL: destinationURL, isCopy: isCopy)
+            _ = undoTransfer(sourceURL: sourceURL, destinationURL: destinationURL, isCopy: isCopy, sendResultNotification: true)
         default:
             break
         }
@@ -113,41 +120,50 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         completionHandler()
     }
 
-    private func undoTransfer(sourceURL: URL, destinationURL: URL, isCopy: Bool) {
+    @discardableResult
+    func undoTransfer(
+        sourceURL: URL,
+        destinationURL: URL,
+        isCopy: Bool,
+        sendResultNotification: Bool = true
+    ) -> Result<Void, Error> {
         let fileManager = FileManager.default
         let fileName = destinationURL.lastPathComponent
 
         do {
             guard fileManager.fileExists(atPath: destinationURL.path) else {
-                sendSimpleNotification(
-                    title: "Geri Alma Başarısız",
-                    body: "\"\(fileName)\" hedef konumda bulunamadı.",
-                    isCritical: true
+                let err = NSError(
+                    domain: "com.driveup.undo",
+                    code: 404,
+                    userInfo: [NSLocalizedDescriptionKey: "\"\(fileName)\" hedef konumda bulunamadı."]
                 )
-                return
+                if sendResultNotification {
+                    sendSimpleNotification(title: "Geri Alma Başarısız", body: err.localizedDescription, isCritical: true)
+                }
+                return .failure(err)
             }
 
             if isCopy {
                 try fileManager.removeItem(at: destinationURL)
-                sendSimpleNotification(
-                    title: "Geri Alma Başarılı",
-                    body: "\"\(fileName)\" kopyası silindi.",
-                    isCritical: false
-                )
+                if sendResultNotification {
+                    sendSimpleNotification(title: "Geri Alma Başarılı", body: "\"\(fileName)\" kopyası silindi.", isCritical: false)
+                }
             } else {
                 try fileManager.moveItem(at: destinationURL, to: sourceURL)
+                if sendResultNotification {
+                    sendSimpleNotification(title: "Geri Alma Başarılı", body: "\"\(fileName)\" orijinal konumuna geri taşındı.", isCritical: false)
+                }
+            }
+            return .success(())
+        } catch {
+            if sendResultNotification {
                 sendSimpleNotification(
-                    title: "Geri Alma Başarılı",
-                    body: "\"\(fileName)\" orijinal konumuna geri taşındı.",
-                    isCritical: false
+                    title: "Geri Alma Başarısız",
+                    body: "\"\(fileName)\" geri alınamadı: \(error.localizedDescription)",
+                    isCritical: true
                 )
             }
-        } catch {
-            sendSimpleNotification(
-                title: "Geri Alma Başarısız",
-                body: "\"\(fileName)\" geri alınamadı: \(error.localizedDescription)",
-                isCritical: true
-            )
+            return .failure(error)
         }
     }
 }

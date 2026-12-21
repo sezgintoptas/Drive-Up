@@ -24,7 +24,9 @@ jobs:
     - name: Build and Archive (No Code Signing)
       # Eğer Apple Developer sertifikanız varsa CODE_SIGN_IDENTITY boş olmamalıdır ve profile eklenmelidir. 
       # Bu haliyle herkesin yükleyebileceği ücretsiz bir app çıkarır ("Güvenlik ve Gizlilik" sekmesinden izin istenir).
+      shell: bash
       run: |
+        set -euo pipefail
         xcodebuild -project "Drive Up.xcodeproj" -scheme "Drive Up" -configuration Release archive -archivePath build/DriveUp.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
 
     - name: Package App to ZIP

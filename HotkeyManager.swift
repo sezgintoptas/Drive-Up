@@ -144,25 +144,17 @@ final class HotkeyManager {
             }
 
             var transferredURLs: [URL] = []
+            var batchError: Error?
 
             do {
                 try BookmarkHelper.shared.accessResource(from: bookmarkData) { destinationFolderURL in
-                    for sourceURL in fileURLs {
-                        do {
-                            let destURL = try FileTransferService.shared.transfer(
-                                sourceURL: sourceURL,
-                                to: destinationFolderURL,
-                                isCopy: isCopy
-                            )
-                            transferredURLs.append(destURL)
-                        } catch {
-                            let action = isCopy ? "kopyalanamadı" : "taşınamadı"
-                            NotificationManager.shared.sendErrorNotification(
-                                title: "Transfer Başarısız",
-                                body: "\"\(sourceURL.lastPathComponent)\" \(action): \(error.localizedDescription)"
-                            )
-                        }
-                    }
+                    let result = FileTransferService.shared.transferBatch(
+                        sourceURLs: fileURLs,
+                        to: destinationFolderURL,
+                        isCopy: isCopy
+                    )
+                    transferredURLs = result.transferred
+                    batchError = result.error
                 }
             } catch {
                 NotificationManager.shared.sendErrorNotification(
@@ -170,6 +162,13 @@ final class HotkeyManager {
                     body: "\(zoneName) klasörüne erişilemedi: \(error.localizedDescription)"
                 )
                 return
+            }
+
+            if let error = batchError {
+                NotificationManager.shared.sendErrorNotification(
+                    title: "Transfer Başarısız",
+                    body: error.localizedDescription
+                )
             }
 
             if !transferredURLs.isEmpty {

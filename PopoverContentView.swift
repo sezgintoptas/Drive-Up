@@ -6,7 +6,7 @@ struct DropZoneView: View {
     var zoneData: DropZone?
     @State private var isTargeted: Bool = false
     @State private var didAcceptDrop: Bool = false
-    @Binding var isProcessing: Bool
+    @Binding var isPreparingDrop: Bool
     @Binding var errorMessage: String?
 
     private var strokeColor: Color {
@@ -85,7 +85,7 @@ struct DropZoneView: View {
         let fileProviders = providers.filter { $0.canLoadObject(ofClass: URL.self) }
         guard !fileProviders.isEmpty else { return false }
 
-        isProcessing = true
+        isPreparingDrop = true
         withAnimation { didAcceptDrop = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             withAnimation { didAcceptDrop = false }
@@ -108,10 +108,8 @@ struct DropZoneView: View {
         }
 
         group.notify(queue: .main) {
-            guard !loadedURLs.isEmpty else {
-                isProcessing = false
-                return
-            }
+            isPreparingDrop = false
+            guard !loadedURLs.isEmpty else { return }
             processDroppedFiles(loadedURLs, isCopy: isCopy)
         }
         return true
@@ -123,7 +121,13 @@ struct DropZoneView: View {
                 var lastError: Error?
                 do {
                     try BookmarkHelper.shared.accessResource(from: zone.bookmarkData) { destinationFolderURL in
-                        lastError = transferBatch(sourceURLs, to: destinationFolderURL, isCopy: isCopy)
+                        let result = FileTransferService.shared.transferBatch(
+                            sourceURLs: sourceURLs,
+                            to: destinationFolderURL,
+                            isCopy: isCopy,
+                            useSecurityScopeForSource: true
+                        )
+                        lastError = result.error
                     }
                 } catch {
                     lastError = error
@@ -132,7 +136,6 @@ struct DropZoneView: View {
                     if let error = lastError {
                         errorMessage = error.localizedDescription
                     }
-                    isProcessing = false
                 }
             }
             return
@@ -148,54 +151,37 @@ struct DropZoneView: View {
         NSApp.activate(ignoringOtherApps: true)
 
         panel.begin { response in
-            guard response == .OK, let destinationFolderURL = panel.url else {
-                DispatchQueue.main.async { isProcessing = false }
-                return
-            }
+            guard response == .OK, let destinationFolderURL = panel.url else { return }
 
             DispatchQueue.global(qos: .userInitiated).async {
                 let targetSecured = destinationFolderURL.startAccessingSecurityScopedResource()
-                let lastError = transferBatch(sourceURLs, to: destinationFolderURL, isCopy: isCopy)
+                let result = FileTransferService.shared.transferBatch(
+                    sourceURLs: sourceURLs,
+                    to: destinationFolderURL,
+                    isCopy: isCopy,
+                    useSecurityScopeForSource: true
+                )
                 if targetSecured { destinationFolderURL.stopAccessingSecurityScopedResource() }
 
                 DispatchQueue.main.async {
-                    if let error = lastError {
+                    if let error = result.error {
                         errorMessage = error.localizedDescription
                     }
-                    isProcessing = false
                 }
             }
         }
-    }
-
-    private func transferBatch(_ sourceURLs: [URL], to destinationFolderURL: URL, isCopy: Bool) -> Error? {
-        var lastError: Error?
-        for sourceURL in sourceURLs {
-            let sourceSecured = sourceURL.startAccessingSecurityScopedResource()
-            defer {
-                if sourceSecured { sourceURL.stopAccessingSecurityScopedResource() }
-            }
-            do {
-                try FileTransferService.shared.transfer(
-                    sourceURL: sourceURL,
-                    to: destinationFolderURL,
-                    isCopy: isCopy
-                )
-            } catch {
-                lastError = error
-            }
-        }
-        return lastError
     }
 }
 
 struct PopoverContentView: View {
     var closeAction: () -> Void
     @ObservedObject private var manager = DropZoneManager.shared
-    @State private var isProcessing: Bool = false
+    @ObservedObject private var progressState = TransferProgressState.shared
+    @ObservedObject private var watcher = FolderWatcherService.shared
+    @State private var isPreparingDrop: Bool = false
     @State private var errorMessage: String?
 
-    let columns = [
+    private let columns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12)
     ]
@@ -215,7 +201,12 @@ struct PopoverContentView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Kapat")
                 }
-                .padding(.bottom, 16)
+                .padding(.bottom, 12)
+
+                if !watcher.suggestions.isEmpty && !manager.dropZones.isEmpty {
+                    suggestionBanner
+                        .padding(.bottom, 12)
+                }
 
                 ScrollView {
                     if manager.dropZones.isEmpty {
@@ -236,34 +227,19 @@ struct PopoverContentView: View {
                     } else {
                         LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(manager.dropZones) { zone in
-                                DropZoneView(name: zone.name, zoneData: zone, isProcessing: $isProcessing, errorMessage: $errorMessage)
+                                DropZoneView(name: zone.name, zoneData: zone, isPreparingDrop: $isPreparingDrop, errorMessage: $errorMessage)
                             }
-                            DropZoneView(name: "Nereye?", zoneData: nil, isProcessing: $isProcessing, errorMessage: $errorMessage)
+                            DropZoneView(name: "Nereye?", zoneData: nil, isPreparingDrop: $isPreparingDrop, errorMessage: $errorMessage)
                         }
                         .padding(.vertical, 4)
                     }
                 }
             }
             .padding(20)
-            .frame(width: 320, height: 380)
+            .frame(width: 320, height: 390)
 
-            if isProcessing {
-                Color(nsColor: .windowBackgroundColor).opacity(0.6)
-                    .ignoresSafeArea()
-
-                VStack(spacing: 12) {
-                    ProgressView()
-                        .scaleEffect(1.2)
-                    Text("İşleniyor…")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                }
-                .frame(width: 140, height: 120)
-                .background(.regularMaterial)
-                .clipShape(.rect(cornerRadius: 16))
-                .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 4)
-                .accessibilityLabel("Dosya işleniyor, lütfen bekleyin.")
-                .accessibilityAddTraits(.updatesFrequently)
+            if isPreparingDrop || progressState.isTransferring {
+                progressOverlay
             }
         }
         .alert("İşlem Başarısız", isPresented: Binding(
@@ -275,6 +251,96 @@ struct PopoverContentView: View {
             if let msg = errorMessage {
                 Text(msg)
             }
+        }
+    }
+
+    private var suggestionBanner: some View {
+        let suggestion = watcher.suggestions[0]
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(Color.accentColor)
+                    .font(.caption)
+                Text(suggestion.fileName)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                Button {
+                    watcher.dismissSuggestion(id: suggestion.id)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Öneriyi gizle")
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(manager.dropZones) { zone in
+                        Button(zone.name) {
+                            watcher.moveSuggestion(suggestion, to: zone) { error in
+                                if let error { errorMessage = error.localizedDescription }
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
+            }
+        }
+        .padding(8)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.accentColor.opacity(0.08))
+        )
+    }
+
+    private var progressOverlay: some View {
+        ZStack {
+            Color(nsColor: .windowBackgroundColor).opacity(0.7)
+                .ignoresSafeArea()
+
+            VStack(spacing: 10) {
+                if progressState.isTransferring && progressState.totalFiles > 0 {
+                    Text(progressState.currentFileName.isEmpty ? "İşleniyor…" : progressState.currentFileName)
+                        .font(.callout.weight(.medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+
+                    ProgressView(value: progressState.progress)
+                        .frame(width: 180)
+
+                    HStack {
+                        Text("\(min(progressState.completedFiles + 1, progressState.totalFiles)) / \(progressState.totalFiles)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("%\(Int(progressState.progress * 100))")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: 180)
+
+                    Button("İptal", role: .cancel) {
+                        progressState.cancel()
+                    }
+                    .controlSize(.small)
+                } else {
+                    ProgressView()
+                        .scaleEffect(1.2)
+                    Text("Hazırlanıyor…")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                }
+            }
+            .padding(16)
+            .frame(minWidth: 210)
+            .background(.regularMaterial)
+            .clipShape(.rect(cornerRadius: 16))
+            .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 4)
         }
     }
 }

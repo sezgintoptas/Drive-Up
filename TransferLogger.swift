@@ -7,6 +7,8 @@ struct TransferRecord: Codable, Identifiable {
     let destinationPath: String
     let isCopy: Bool
     let timestamp: Date
+    var destinationFileName: String? = nil
+    var isUndone: Bool? = nil
 
     private static let formatterLock = NSLock()
     private static let displayFormatter: DateFormatter = {
@@ -23,7 +25,19 @@ struct TransferRecord: Codable, Identifiable {
     }
 
     var actionDescription: String {
-        isCopy ? "Kopyalandı" : "Taşındı"
+        if isUndone == true {
+            return "Geri Alındı"
+        }
+        return isCopy ? "Kopyalandı" : "Taşındı"
+    }
+
+    var fullSourceURL: URL {
+        URL(fileURLWithPath: sourcePath).appendingPathComponent(fileName)
+    }
+
+    var fullDestinationURL: URL {
+        let targetName = destinationFileName ?? fileName
+        return URL(fileURLWithPath: destinationPath).appendingPathComponent(targetName)
     }
 }
 
@@ -44,7 +58,9 @@ final class TransferLogger {
                 sourcePath: sourceURL.deletingLastPathComponent().path,
                 destinationPath: destinationURL.deletingLastPathComponent().path,
                 isCopy: isCopy,
-                timestamp: Date()
+                timestamp: Date(),
+                destinationFileName: destinationURL.lastPathComponent,
+                isUndone: false
             )
             records.insert(record, at: 0)
 
@@ -52,6 +68,15 @@ final class TransferLogger {
                 records = Array(records.prefix(maxRecords))
             }
 
+            writeRecordsLocked(records)
+        }
+    }
+
+    func markUndone(id: UUID) {
+        queue.sync {
+            var records = readRecordsLocked()
+            guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+            records[index].isUndone = true
             writeRecordsLocked(records)
         }
     }

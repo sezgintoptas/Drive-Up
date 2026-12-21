@@ -62,6 +62,7 @@ struct SettingsView: View {
 @available(macOS 14.0, *)
 private struct GeneralSettingsView: View {
     @State private var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled
+    @State private var conflictPolicy: TransferConflictPolicy = TransferConflictPolicy.current
     @State private var errorMessage: String?
 
     var body: some View {
@@ -90,6 +91,25 @@ private struct GeneralSettingsView: View {
             } header: {
                 Text("Başlangıç")
             }
+
+            Section {
+                Picker("İsim Çakışması", selection: $conflictPolicy) {
+                    ForEach(TransferConflictPolicy.allCases) { policy in
+                        Text(policy.displayName).tag(policy)
+                    }
+                }
+                .onChange(of: conflictPolicy) { _, newPolicy in
+                    TransferConflictPolicy.current = newPolicy
+                }
+
+                Text(conflictPolicy.descriptionText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Transfer Davranışı")
+            }
+
+            WatchedFoldersSectionView()
         }
         .formStyle(.grouped)
         .alert("Hata", isPresented: Binding(

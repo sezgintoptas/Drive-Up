@@ -16,6 +16,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationManager.shared.requestPermission()
         // Global klavye kısayollarını başlat (⌃⌥1–⌃⌥9)
         HotkeyManager.shared.start()
+        // Seçili klasörleri izlemeyi başlat
+        FolderWatcherService.shared.startAll()
         // İzinleri kontrol et ve eksikse uyar
         PermissionManager.shared.checkOnLaunch()
         // İzinler sekmesine yönlendirme dinleyicisi

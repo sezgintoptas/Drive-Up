@@ -26,6 +26,10 @@
 		E73134142F5F8900009F2353 /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */; };
 		E73134162F5F8900009F2353 /* PermissionsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */; };
 		E73134182F5F8900009F2353 /* TransferHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134192F5F8900009F2353 /* TransferHistoryView.swift */; };
+		E73134202F5F9000009F2353 /* TransferConflictPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134212F5F9000009F2353 /* TransferConflictPolicy.swift */; };
+		E73134222F5F9000009F2353 /* TransferProgressState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134232F5F9000009F2353 /* TransferProgressState.swift */; };
+		E73134242F5F9000009F2353 /* FolderWatcherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134252F5F9000009F2353 /* FolderWatcherService.swift */; };
+		E73134262F5F9000009F2353 /* WatchedFoldersSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -49,6 +53,10 @@
 		E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderView.swift; sourceTree = "<group>"; };
 		E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionsSettingsView.swift; sourceTree = "<group>"; };
 		E73134192F5F8900009F2353 /* TransferHistoryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransferHistoryView.swift; sourceTree = "<group>"; };
+		E73134212F5F9000009F2353 /* TransferConflictPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransferConflictPolicy.swift; sourceTree = "<group>"; };
+		E73134232F5F9000009F2353 /* TransferProgressState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransferProgressState.swift; sourceTree = "<group>"; };
+		E73134252F5F9000009F2353 /* FolderWatcherService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FolderWatcherService.swift; sourceTree = "<group>"; };
+		E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchedFoldersSectionView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -92,6 +100,10 @@
 				E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */,
 				E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */,
 				E73134192F5F8900009F2353 /* TransferHistoryView.swift */,
+				E73134212F5F9000009F2353 /* TransferConflictPolicy.swift */,
+				E73134232F5F9000009F2353 /* TransferProgressState.swift */,
+				E73134252F5F9000009F2353 /* FolderWatcherService.swift */,
+				E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */,
 			);
 			name = "Drive Up";
 			path = .;
@@ -203,6 +215,10 @@
 				E73134142F5F8900009F2353 /* ShortcutRecorderView.swift in Sources */,
 				E73134162F5F8900009F2353 /* PermissionsSettingsView.swift in Sources */,
 				E73134182F5F8900009F2353 /* TransferHistoryView.swift in Sources */,
+				E73134202F5F9000009F2353 /* TransferConflictPolicy.swift in Sources */,
+				E73134222F5F9000009F2353 /* TransferProgressState.swift in Sources */,
+				E73134242F5F9000009F2353 /* FolderWatcherService.swift in Sources */,
+				E73134262F5F9000009F2353 /* WatchedFoldersSectionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
