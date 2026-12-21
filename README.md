@@ -1,0 +1,79 @@
+# Drive Up
+
+<p align="center">
+  <img src="https://developer.apple.com/design/human-interface-guidelines/images/intro/platforms/platform-macOS-intro_2x.png" width="80" alt="macOS Icon">
+</p>
+
+**macOS menü çubuğu dosya yöneticisi** — Dosyalarınızı sürükle-bırak ile hedef klasörlere taşıyın veya kopyalayın.
+
+---
+
+## ✨ Özellikler
+
+- 📂 **Hedef Klasörler** — Sık kullandığınız klasörleri drop-zone olarak kaydedin
+- 🖱️ **Sürükle-Bırak** — Dosyaları menü çubuğundan açılan popover'a bırakın
+- 📋 **Kopyalama Modu** — `Option` tuşunu basılı tutarak bırakın → kopyalar
+- 🔔 **Bildirimler** — İşlem sonuçları macOS bildirimi olarak gösterilir
+- ↩️ **Geri Al** — Bildirim aksiyonlarından veya ayarlardan geri alın
+- 🔄 **Otomatik Güncelleme** — GitHub Releases üzerinden güncelleme kontrolü
+- 🚀 **Giriş Yaparken Aç** — Sistem başlangıcında otomatik çalıştırma
+
+## 📦 Kurulum
+
+### GitHub Release'ten (Önerilen)
+
+1. [Releases](https://github.com/gengreener/Drive-Up/releases/latest) sayfasından `DriveUp.app.zip` dosyasını indirin
+2. ZIP'i açın ve `Drive Up.app`'ı **Uygulamalar** klasörüne taşıyın
+3. İlk açılışta sağ tıklayıp "Aç"ı seçin (unsigned uygulama uyarısı)
+
+### Kaynak Koddan Derleme
+
+```bash
+git clone https://github.com/gengreener/Drive-Up.git
+cd Drive-Up
+open "Drive Up.xcodeproj"
+# Xcode'da ⌘R ile çalıştırın
+```
+
+## 🎯 Kullanım
+
+1. Menü çubuğundaki ☁️ ikonuna **sol tıklayın** → Popover açılır
+2. Dosyaları popover'daki hedef klasörlere **sürükleyip bırakın**
+3. **Sağ tıklayın** → Ayarlar menüsü açılır
+4. Ayarlar'dan hedef klasörlerinizi yönetin
+
+### Kısayollar
+
+| Eylem | Kısayol |
+|-------|---------|
+| Ayarlar | `Cmd + ,` |
+| Çıkış | `Cmd + Q` |
+| Kopyalama modu | `Option + sürükle-bırak` |
+
+## 🛠️ Geliştirme
+
+- **Platform:** macOS 13.0+
+- **Dil:** Swift 5.9+
+- **Framework:** SwiftUI + AppKit
+- **CI/CD:** GitHub Actions
+
+### Proje Yapısı
+
+```
+Drive Up/
+├── DriveUpApp.swift          # App entry point
+├── AppDelegate.swift         # Menu bar + popover + settings window
+├── PopoverContentView.swift  # Drop zone grid + drag-drop işlemleri
+├── SettingsView.swift        # Hedef klasör yönetimi + güncelleme + ayarlar
+├── DropZoneModel.swift       # DropZone modeli + DropZoneManager singleton
+├── BookmarkHelper.swift      # Sandbox security-scoped bookmark
+├── NotificationManager.swift # macOS bildirimleri + undo
+├── TransferLogger.swift      # Dosya transfer geçmişi
+├── Updater.swift             # GitHub Releases otomatik güncelleme
+├── Info.plist                # App yapılandırması
+└── Drive Up.entitlements     # Sandbox izinleri
+```
+
+## 📄 Lisans
+
+MIT License — detaylar için [LICENSE](LICENSE) dosyasına bakın.

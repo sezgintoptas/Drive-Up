@@ -1,0 +1,28 @@
+name: PR Build Check
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up Xcode version
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: latest-stable
+
+    - name: Build (Debug)
+      run: |
+        xcodebuild -project "Drive Up.xcodeproj" -scheme "Drive Up" -configuration Debug build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO | tail -20
+
+    - name: Build Summary
+      if: always()
+      run: echo "Build completed with exit code $?"
