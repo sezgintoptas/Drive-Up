@@ -16,7 +16,6 @@
 		ABFABA47CDB5A2BF49391595 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27570CFAF4A9D7D26D48560D /* Updater.swift */; };
 		B1C2D3E4F5A6789012345678 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6789012345678 /* Assets.xcassets */; };
 		BC9B226578E98D93D2D85129 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E3AE16DF9812F894D43429D /* AppDelegate.swift */; };
-		F902FD00E6A019B9D9EF52BE /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1151CF04A7B0A010D95E7788 /* NotificationManager.swift */; };
 		E73133D72F5F8500009F2353 /* TransferLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73133D62F5F8500009F2353 /* TransferLogger.swift */; };
 		E73133E82F5F8600009F2353 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73133E72F5F8600009F2353 /* HotkeyManager.swift */; };
 		E73133F92F5F8700009F2353 /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73133F82F5F8700009F2353 /* PermissionManager.swift */; };
@@ -30,6 +29,13 @@
 		E73134222F5F9000009F2353 /* TransferProgressState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134232F5F9000009F2353 /* TransferProgressState.swift */; };
 		E73134242F5F9000009F2353 /* FolderWatcherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134252F5F9000009F2353 /* FolderWatcherService.swift */; };
 		E73134262F5F9000009F2353 /* WatchedFoldersSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */; };
+		E766E12330DEEBAE00040A67 /* TransferCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E766E12230DEEBAE00040A67 /* TransferCoordinator.swift */; };
+		E766E12530DEEBC500040A67 /* FileStreamCopier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E766E12430DEEBC500040A67 /* FileStreamCopier.swift */; };
+		E766E12730DEEBFC00040A67 /* UpdateInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = E766E12630DEEBFC00040A67 /* UpdateInstaller.swift */; };
+		E766E12930DEEC0100040A67 /* ViewHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E766E12830DEEC0100040A67 /* ViewHelpers.swift */; };
+		E766E12B30DEEC0600040A67 /* DropZoneTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E766E12A30DEEC0600040A67 /* DropZoneTileView.swift */; };
+		E766E12D30DEEC1800040A67 /* ZoneDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E766E12C30DEEC1800040A67 /* ZoneDetailView.swift */; };
+		F902FD00E6A019B9D9EF52BE /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1151CF04A7B0A010D95E7788 /* NotificationManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,8 +52,6 @@
 		E73133E72F5F8600009F2353 /* HotkeyManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
 		E73133F82F5F8700009F2353 /* PermissionManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PermissionManager.swift; sourceTree = "<group>"; };
 		E73134082F5F8800009F2353 /* ConflictChecker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConflictChecker.swift; sourceTree = "<group>"; };
-		F33125F34BF6F020A6A01221 /* DriveUpApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveUpApp.swift; sourceTree = "<group>"; };
-		F5E6E7DE86B19254E6ABAD75 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		E73134112F5F8900009F2353 /* FileTransferService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FileTransferService.swift; sourceTree = "<group>"; };
 		E73134132F5F8900009F2353 /* FoldersSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoldersSettingsView.swift; sourceTree = "<group>"; };
 		E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderView.swift; sourceTree = "<group>"; };
@@ -57,6 +61,14 @@
 		E73134232F5F9000009F2353 /* TransferProgressState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransferProgressState.swift; sourceTree = "<group>"; };
 		E73134252F5F9000009F2353 /* FolderWatcherService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FolderWatcherService.swift; sourceTree = "<group>"; };
 		E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchedFoldersSectionView.swift; sourceTree = "<group>"; };
+		E766E12230DEEBAE00040A67 /* TransferCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferCoordinator.swift; sourceTree = "<group>"; };
+		E766E12430DEEBC500040A67 /* FileStreamCopier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileStreamCopier.swift; sourceTree = "<group>"; };
+		E766E12630DEEBFC00040A67 /* UpdateInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateInstaller.swift; sourceTree = "<group>"; };
+		E766E12830DEEC0100040A67 /* ViewHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewHelpers.swift; sourceTree = "<group>"; };
+		E766E12A30DEEC0600040A67 /* DropZoneTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropZoneTileView.swift; sourceTree = "<group>"; };
+		E766E12C30DEEC1800040A67 /* ZoneDetailView.swift */ = {isa = PBXFileReference; path = ZoneDetailView.swift; sourceTree = "<group>"; };
+		F33125F34BF6F020A6A01221 /* DriveUpApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveUpApp.swift; sourceTree = "<group>"; };
+		F5E6E7DE86B19254E6ABAD75 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,27 +95,11 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D4E5F6789012345678 /* Assets.xcassets */,
-				3E3AE16DF9812F894D43429D /* AppDelegate.swift */,
-				9299FE135629E2AE77C0DDAF /* BookmarkHelper.swift */,
-				E73134082F5F8800009F2353 /* ConflictChecker.swift */,
-				F33125F34BF6F020A6A01221 /* DriveUpApp.swift */,
-				43431D4A6A7693E00834337A /* DropZoneModel.swift */,
-				E73133E72F5F8600009F2353 /* HotkeyManager.swift */,
-				1151CF04A7B0A010D95E7788 /* NotificationManager.swift */,
-				E73133F82F5F8700009F2353 /* PermissionManager.swift */,
-				BCFBC4E5729F0CCA1118A88C /* PopoverContentView.swift */,
-				29EC65B6F75F8063A85AF378 /* SettingsView.swift */,
-				27570CFAF4A9D7D26D48560D /* Updater.swift */,
-				E73133D62F5F8500009F2353 /* TransferLogger.swift */,
-				E73134112F5F8900009F2353 /* FileTransferService.swift */,
-				E73134132F5F8900009F2353 /* FoldersSettingsView.swift */,
-				E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */,
-				E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */,
-				E73134192F5F8900009F2353 /* TransferHistoryView.swift */,
-				E73134212F5F9000009F2353 /* TransferConflictPolicy.swift */,
-				E73134232F5F9000009F2353 /* TransferProgressState.swift */,
-				E73134252F5F9000009F2353 /* FolderWatcherService.swift */,
-				E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */,
+				E766E11A30DEEB6A00040A67 /* App */,
+				E766E11B30DEEB6B00040A67 /* Models */,
+				E766E11C30DEEB6B00040A67 /* Services */,
+				E766E11D30DEEB6B00040A67 /* State */,
+				E766E11E30DEEB6B00040A67 /* Views */,
 			);
 			name = "Drive Up";
 			path = .;
@@ -132,6 +128,92 @@
 				136677A060CC224520206DEE /* Frameworks */,
 				35D003230638FD9B313EE854 /* Drive Up */,
 			);
+			sourceTree = "<group>";
+		};
+		E766E11A30DEEB6A00040A67 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F33125F34BF6F020A6A01221 /* DriveUpApp.swift */,
+				3E3AE16DF9812F894D43429D /* AppDelegate.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		E766E11B30DEEB6B00040A67 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				43431D4A6A7693E00834337A /* DropZoneModel.swift */,
+				E73134212F5F9000009F2353 /* TransferConflictPolicy.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E766E11C30DEEB6B00040A67 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				9299FE135629E2AE77C0DDAF /* BookmarkHelper.swift */,
+				E73134112F5F8900009F2353 /* FileTransferService.swift */,
+				E73133D62F5F8500009F2353 /* TransferLogger.swift */,
+				E73134252F5F9000009F2353 /* FolderWatcherService.swift */,
+				E73133E72F5F8600009F2353 /* HotkeyManager.swift */,
+				E73134082F5F8800009F2353 /* ConflictChecker.swift */,
+				E73133F82F5F8700009F2353 /* PermissionManager.swift */,
+				1151CF04A7B0A010D95E7788 /* NotificationManager.swift */,
+				27570CFAF4A9D7D26D48560D /* Updater.swift */,
+				E766E12230DEEBAE00040A67 /* TransferCoordinator.swift */,
+				E766E12430DEEBC500040A67 /* FileStreamCopier.swift */,
+				E766E12630DEEBFC00040A67 /* UpdateInstaller.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		E766E11D30DEEB6B00040A67 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				E73134232F5F9000009F2353 /* TransferProgressState.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+		E766E11E30DEEB6B00040A67 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				E766E11F30DEEB6E00040A67 /* Shared */,
+				E766E12030DEEB6E00040A67 /* Popover */,
+				E766E12130DEEB6E00040A67 /* Settings */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		E766E11F30DEEB6E00040A67 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				E766E12830DEEC0100040A67 /* ViewHelpers.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		E766E12030DEEB6E00040A67 /* Popover */ = {
+			isa = PBXGroup;
+			children = (
+				BCFBC4E5729F0CCA1118A88C /* PopoverContentView.swift */,
+				E766E12A30DEEC0600040A67 /* DropZoneTileView.swift */,
+			);
+			path = Popover;
+			sourceTree = "<group>";
+		};
+		E766E12130DEEB6E00040A67 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				29EC65B6F75F8063A85AF378 /* SettingsView.swift */,
+				E73134132F5F8900009F2353 /* FoldersSettingsView.swift */,
+				E73134152F5F8900009F2353 /* ShortcutRecorderView.swift */,
+				E73134272F5F9000009F2353 /* WatchedFoldersSectionView.swift */,
+				E73134172F5F8900009F2353 /* PermissionsSettingsView.swift */,
+				E73134192F5F8900009F2353 /* TransferHistoryView.swift */,
+				E766E12C30DEEC1800040A67 /* ZoneDetailView.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -203,16 +285,22 @@
 				77DFBF1650E787CFE669EE9D /* DriveUpApp.swift in Sources */,
 				3E37F32A0CEEB71AE0710F15 /* DropZoneModel.swift in Sources */,
 				E73133D72F5F8500009F2353 /* TransferLogger.swift in Sources */,
+				E766E12B30DEEC0600040A67 /* DropZoneTileView.swift in Sources */,
 				E73133E82F5F8600009F2353 /* HotkeyManager.swift in Sources */,
 				E73133F92F5F8700009F2353 /* PermissionManager.swift in Sources */,
+				E766E12330DEEBAE00040A67 /* TransferCoordinator.swift in Sources */,
+				E766E12930DEEC0100040A67 /* ViewHelpers.swift in Sources */,
 				E73134092F5F8800009F2353 /* ConflictChecker.swift in Sources */,
 				F902FD00E6A019B9D9EF52BE /* NotificationManager.swift in Sources */,
+				E766E12D30DEEC1800040A67 /* ZoneDetailView.swift in Sources */,
 				844567F71770E7944186B2B7 /* PopoverContentView.swift in Sources */,
 				6B817F69695ADC8038343F28 /* SettingsView.swift in Sources */,
 				ABFABA47CDB5A2BF49391595 /* Updater.swift in Sources */,
+				E766E12530DEEBC500040A67 /* FileStreamCopier.swift in Sources */,
 				E73134102F5F8900009F2353 /* FileTransferService.swift in Sources */,
 				E73134122F5F8900009F2353 /* FoldersSettingsView.swift in Sources */,
 				E73134142F5F8900009F2353 /* ShortcutRecorderView.swift in Sources */,
+				E766E12730DEEBFC00040A67 /* UpdateInstaller.swift in Sources */,
 				E73134162F5F8900009F2353 /* PermissionsSettingsView.swift in Sources */,
 				E73134182F5F8900009F2353 /* TransferHistoryView.swift in Sources */,
 				E73134202F5F9000009F2353 /* TransferConflictPolicy.swift in Sources */,
@@ -232,13 +320,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "Drive Up.entitlements";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = F4Z6Y3B8R6;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
-				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_USER_SELECTED_FILES = readwrite;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -247,6 +335,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.0.9.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.driveup.app;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
@@ -260,13 +349,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "Drive Up.entitlements";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = F4Z6Y3B8R6;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
-				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
-				ENABLE_USER_SELECTED_FILES = readwrite;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -275,6 +364,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.0.9.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.driveup.app;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;

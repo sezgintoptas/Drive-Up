@@ -25,9 +25,7 @@ struct TransferRecord: Codable, Identifiable {
     }
 
     var actionDescription: String {
-        if isUndone == true {
-            return "Geri Alındı"
-        }
+        if isUndone == true { return "Geri Alındı" }
         return isCopy ? "Kopyalandı" : "Taşındı"
     }
 
@@ -36,8 +34,7 @@ struct TransferRecord: Codable, Identifiable {
     }
 
     var fullDestinationURL: URL {
-        let targetName = destinationFileName ?? fileName
-        return URL(fileURLWithPath: destinationPath).appendingPathComponent(targetName)
+        URL(fileURLWithPath: destinationPath).appendingPathComponent(destinationFileName ?? fileName)
     }
 }
 
@@ -63,12 +60,11 @@ final class TransferLogger {
                 isUndone: false
             )
             records.insert(record, at: 0)
-
             if records.count > maxRecords {
                 records = Array(records.prefix(maxRecords))
             }
-
             writeRecordsLocked(records)
+            notifyDidChange()
         }
     }
 
@@ -78,18 +74,38 @@ final class TransferLogger {
             guard let index = records.firstIndex(where: { $0.id == id }) else { return }
             records[index].isUndone = true
             writeRecordsLocked(records)
+            notifyDidChange()
+        }
+    }
+
+    func markUndone(sourcePath: String, destinationPath: String) {
+        queue.sync {
+            var records = readRecordsLocked()
+            guard let index = records.firstIndex(where: {
+                $0.isUndone != true
+                    && $0.fullSourceURL.path == sourcePath
+                    && $0.fullDestinationURL.path == destinationPath
+            }) else { return }
+            records[index].isUndone = true
+            writeRecordsLocked(records)
+            notifyDidChange()
         }
     }
 
     func loadRecords() -> [TransferRecord] {
-        queue.sync {
-            readRecordsLocked()
-        }
+        queue.sync { readRecordsLocked() }
     }
 
     func clearAll() {
         queue.sync {
             UserDefaults.standard.removeObject(forKey: defaultsKey)
+            notifyDidChange()
+        }
+    }
+
+    private func notifyDidChange() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .transferHistoryDidChange, object: nil)
         }
     }
 
@@ -102,8 +118,11 @@ final class TransferLogger {
     }
 
     private func writeRecordsLocked(_ records: [TransferRecord]) {
-        if let encoded = try? JSONEncoder().encode(records) {
-            UserDefaults.standard.set(encoded, forKey: defaultsKey)
-        }
+        guard let encoded = try? JSONEncoder().encode(records) else { return }
+        UserDefaults.standard.set(encoded, forKey: defaultsKey)
     }
+}
+
+extension Notification.Name {
+    static let transferHistoryDidChange = Notification.Name("driveUp.transferHistoryDidChange")
 }

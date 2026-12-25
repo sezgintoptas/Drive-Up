@@ -1,7 +1,7 @@
-import Foundation
 import AppKit
+import Foundation
 
-/// Defines how Drive Up behaves when a file with the same name already exists at the destination.
+/// Defines how Drive Up handles name collisions at the destination folder.
 enum TransferConflictPolicy: String, CaseIterable, Identifiable {
     case rename
     case overwrite
@@ -12,19 +12,19 @@ enum TransferConflictPolicy: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .rename:    return "Otomatik Yeniden Adlandır"
-        case .overwrite: return "Üzerine Yaz"
-        case .skip:      return "Atla"
-        case .ask:       return "Her Seferinde Sor"
+        case .rename: "Otomatik Yeniden Adlandır"
+        case .overwrite: "Üzerine Yaz"
+        case .skip: "Atla"
+        case .ask: "Her Seferinde Sor"
         }
     }
 
     var descriptionText: String {
         switch self {
-        case .rename:    return "Mevcut dosyayı korur, yeni dosyaya tarih eki ekler."
-        case .overwrite: return "Hedefteki aynı adlı dosyayı yenisiyle değiştirir."
-        case .skip:      return "Çakışan dosyayı aktarmadan bırakır."
-        case .ask:       return "Çakışma olduğunda ne yapılacağını sorar."
+        case .rename: "Mevcut dosyayı korur, yeni dosyaya tarih eki ekler."
+        case .overwrite: "Aktarım tamamlandıktan sonra hedefteki dosyayı güvenle yenisiyle değiştirir."
+        case .skip: "Çakışan dosyayı aktarmadan bırakır."
+        case .ask: "Çakışma olduğunda ne yapılacağını sorar."
         }
     }
 
@@ -43,13 +43,13 @@ enum TransferConflictPolicy: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Presents a synchronous choice dialog on the main thread when policy is `.ask`.
     static func promptUser(fileName: String, destinationFolderName: String) -> TransferConflictPolicy {
         var chosen: TransferConflictPolicy = .rename
+
         let work = {
             let alert = NSAlert()
             alert.messageText = "Dosya Zaten Mevcut"
-            alert.informativeText = "\"\(destinationFolderName)\" klasöründe \"\(fileName)\" adlı bir dosya zaten var. Ne yapmak istersiniz?"
+            alert.informativeText = "\"\(destinationFolderName)\" klasöründe \"\(fileName)\" adlı bir öğe zaten var. Ne yapmak istersiniz?"
             alert.alertStyle = .informational
             alert.addButton(withTitle: "Yeniden Adlandır")
             alert.addButton(withTitle: "Üzerine Yaz")
@@ -57,12 +57,9 @@ enum TransferConflictPolicy: String, CaseIterable, Identifiable {
 
             NSApp.activate(ignoringOtherApps: true)
             switch alert.runModal() {
-            case .alertFirstButtonReturn:
-                chosen = .rename
-            case .alertSecondButtonReturn:
-                chosen = .overwrite
-            default:
-                chosen = .skip
+            case .alertFirstButtonReturn: chosen = .rename
+            case .alertSecondButtonReturn: chosen = .overwrite
+            default: chosen = .skip
             }
         }
 
@@ -71,6 +68,7 @@ enum TransferConflictPolicy: String, CaseIterable, Identifiable {
         } else {
             DispatchQueue.main.sync(execute: work)
         }
+
         return chosen
     }
 }

@@ -1,11 +1,19 @@
 name: Drive Up
 options:
-  bundleIdPrefix: "com.greener"
+  bundleIdPrefix: "com.driveup"
 targets:
   Drive Up:
     type: application
     platform: macOS
     deploymentTarget: "14.0"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.driveup.app
+        MARKETING_VERSION: "0.0.9.2"
+        CURRENT_PROJECT_VERSION: "3"
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: "Drive Up.entitlements"
     sources:
       - path: .
         excludes:
@@ -13,10 +21,17 @@ targets:
           - "**/*.xcworkspace"
           - "project.yml"
           - ".github"
+          - "Build"
+          - "skills"
+          - "*.py"
+          - "*.sh"
+          - "*.md"
+          - "LICENSE"
     info:
       path: Info.plist
       properties:
         LSUIElement: true
-        CFBundleShortVersionString: "0.0.9.1"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSAppleEventsUsageDescription: "Finder'da seçili dosyaları klavye kısayoluyla hedef klasörlere göndermek için Otomasyon izni gereklidir."
         NSHumanReadableCopyright: "Copyright © 2026. All rights reserved."

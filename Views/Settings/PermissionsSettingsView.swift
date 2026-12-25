@@ -1,6 +1,5 @@
 import SwiftUI
 
-@available(macOS 14.0, *)
 struct PermissionsSettingsView: View {
     @ObservedObject private var pm = PermissionManager.shared
 
@@ -9,29 +8,18 @@ struct PermissionsSettingsView: View {
             Section {
                 PermissionRowView(
                     title: "Erişilebilirlik",
-                    description: "Global kısayollar için gerekli.",
+                    description: "Global kısayolların çalışması için gerekli.",
                     isGranted: pm.accessibilityGranted,
                     action: {
                         pm.requestAccessibility()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            pm.openAccessibilitySettings()
-                        }
-                    },
-                    actionLabel: "İzin Ver"
+                        pm.openAccessibilitySettings()
+                    }
                 )
                 PermissionRowView(
                     title: "Bildirimler",
                     description: "Dosya transfer bildirimleri ve hata uyarıları için gerekli.",
                     isGranted: pm.notificationsGranted,
-                    action: {
-                        pm.requestNotifications()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            if !pm.notificationsGranted {
-                                pm.openNotificationSettings()
-                            }
-                        }
-                    },
-                    actionLabel: "İzin Ver"
+                    action: { pm.requestNotifications() }
                 )
                 PermissionRowView(
                     title: "Otomasyon (Finder)",
@@ -39,13 +27,12 @@ struct PermissionsSettingsView: View {
                     isGranted: pm.automationGranted,
                     action: {
                         pm.requestAutomation()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                             if !pm.automationGranted {
                                 pm.openAutomationSettings()
                             }
                         }
-                    },
-                    actionLabel: "İzin Ver"
+                    }
                 )
             } header: {
                 HStack {
@@ -64,26 +51,22 @@ struct PermissionsSettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.green)
                 } else {
-                    Label("\(pm.missingCount) izin eksik. Kısayollar ve bildirimler düzgün çalışmayabilir.", systemImage: "exclamationmark.triangle.fill")
+                    Label("\(pm.missingCount) izin eksik. Kısayollar ve bildirimler sınırlı çalışabilir.", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
             }
         }
         .formStyle(.grouped)
-        .onAppear {
-            pm.refreshAll()
-        }
+        .onAppear(perform: pm.refreshAll)
     }
 }
 
-@available(macOS 14.0, *)
 private struct PermissionRowView: View {
     let title: String
     let description: String
     let isGranted: Bool
     let action: () -> Void
-    let actionLabel: String
 
     var body: some View {
         HStack(spacing: 12) {
@@ -102,11 +85,7 @@ private struct PermissionRowView: View {
 
             Spacer()
 
-            if !isGranted {
-                Button(actionLabel, action: action)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            } else {
+            if isGranted {
                 Text("Aktif")
                     .font(.caption)
                     .foregroundStyle(.green)
@@ -116,6 +95,10 @@ private struct PermissionRowView: View {
                         RoundedRectangle(cornerRadius: 4)
                             .fill(Color.green.opacity(0.12))
                     )
+            } else {
+                Button("İzin Ver", action: action)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
         }
         .padding(.vertical, 4)

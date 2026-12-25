@@ -1,12 +1,12 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
-@available(macOS 14.0, *)
 struct TransferHistoryView: View {
     @State private var records: [TransferRecord] = TransferLogger.shared.loadRecords()
-    @State private var searchText: String = ""
+    @State private var searchText = ""
     @State private var showClearConfirm = false
     @State private var errorMessage: String?
+    @State private var historyObserver: NSObjectProtocol?
 
     private var filteredRecords: [TransferRecord] {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,24 +65,35 @@ struct TransferHistoryView: View {
         } message: {
             Text("Tüm transfer geçmişi silinecek. Bu işlem geri alınamaz.")
         }
-        .alert("İşlem Başarısız", isPresented: Binding(
-            get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
-        )) {
-            Button("Tamam", role: .cancel) { errorMessage = nil }
-        } message: {
-            if let msg = errorMessage { Text(msg) }
-        }
+        .errorAlert(title: "İşlem Başarısız", message: $errorMessage)
         .onAppear {
             records = TransferLogger.shared.loadRecords()
+            if historyObserver == nil {
+                historyObserver = NotificationCenter.default.addObserver(
+                    forName: .transferHistoryDidChange,
+                    object: nil,
+                    queue: .main
+                ) { _ in
+                    records = TransferLogger.shared.loadRecords()
+                }
+            }
+        }
+        .onDisappear {
+            if let observer = historyObserver {
+                NotificationCenter.default.removeObserver(observer)
+                historyObserver = nil
+            }
         }
     }
 
     private func historyRow(for record: TransferRecord) -> some View {
         let isUndone = record.isUndone == true
+        let tint: Color = isUndone ? .secondary : (record.isCopy ? .blue : .orange)
+        let icon = isUndone ? "arrow.uturn.backward.circle" : (record.isCopy ? "doc.on.doc" : "arrow.right.doc.on.clipboard")
+
         return HStack(spacing: 10) {
-            Image(systemName: isUndone ? "arrow.uturn.backward.circle" : (record.isCopy ? "doc.on.doc" : "arrow.right.doc.on.clipboard"))
-                .foregroundStyle(isUndone ? Color.secondary : (record.isCopy ? .blue : .orange))
+            Image(systemName: icon)
+                .foregroundStyle(tint)
                 .font(.body)
                 .frame(width: 22)
 
@@ -95,10 +106,7 @@ struct TransferHistoryView: View {
                         .font(.caption)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(isUndone ? Color.secondary.opacity(0.15) : (record.isCopy ? Color.blue.opacity(0.12) : Color.orange.opacity(0.12)))
-                        )
+                        .background(RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.12)))
                     Text("→ \(record.destinationPath)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -113,20 +121,14 @@ struct TransferHistoryView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
 
-            Button {
-                showInFinder(record)
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.caption)
+            Button { showInFinder(record) } label: {
+                Image(systemName: "magnifyingglass").font(.caption)
             }
             .buttonStyle(.borderless)
             .help("Finder'da Göster")
 
-            Button {
-                undoRecord(record)
-            } label: {
-                Image(systemName: "arrow.uturn.backward")
-                    .font(.caption)
+            Button { undoRecord(record) } label: {
+                Image(systemName: "arrow.uturn.backward").font(.caption)
             }
             .buttonStyle(.borderless)
             .disabled(isUndone)
@@ -155,9 +157,6 @@ struct TransferHistoryView: View {
         switch result {
         case .success:
             TransferLogger.shared.markUndone(id: record.id)
-            withAnimation {
-                records = TransferLogger.shared.loadRecords()
-            }
         case .failure(let error):
             errorMessage = error.localizedDescription
         }

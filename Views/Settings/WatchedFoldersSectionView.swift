@@ -1,13 +1,11 @@
 import SwiftUI
-import AppKit
 
-@available(macOS 14.0, *)
 struct WatchedFoldersSectionView: View {
     @ObservedObject private var watcher = FolderWatcherService.shared
     @State private var errorMessage: String?
 
     var body: some View {
-        Section {
+        Section("İzlenen Klasörler") {
             Toggle(isOn: $watcher.isEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Klasör İzlemeyi Etkinleştir")
@@ -53,54 +51,27 @@ struct WatchedFoldersSectionView: View {
             }
 
             HStack(spacing: 8) {
-                Button("Klasör Ekle…") {
-                    chooseFolderToWatch()
-                }
-                .controlSize(.small)
-
-                Button("İndirilenler") {
-                    addQuickFolder(.downloadsDirectory)
-                }
-                .controlSize(.small)
-
-                Button("Masaüstü") {
-                    addQuickFolder(.desktopDirectory)
-                }
-                .controlSize(.small)
+                Button("Klasör Ekle…", action: chooseFolderToWatch)
+                Button("İndirilenler") { addQuickFolder(.downloadsDirectory) }
+                Button("Masaüstü") { addQuickFolder(.desktopDirectory) }
             }
-        } header: {
-            Text("İzlenen Klasörler")
+            .controlSize(.small)
         }
-        .alert("Hata", isPresented: Binding(
-            get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
-        )) {
-            Button("Tamam", role: .cancel) { errorMessage = nil }
-        } message: {
-            if let msg = errorMessage { Text(msg) }
-        }
+        .errorAlert(message: $errorMessage)
     }
 
     private func chooseFolderToWatch() {
-        let panel = NSOpenPanel()
-        panel.message = "Yeni dosyalar için izlenecek klasörü seçin"
-        panel.prompt = "İzle"
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-
-        panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
-            do {
-                try watcher.addFolder(url: url)
-            } catch {
-                errorMessage = "Klasör izlemeye eklenemedi: \(error.localizedDescription)"
-            }
+        FolderPicker.chooseFolder(message: "Yeni dosyalar için izlenecek klasörü seçin", prompt: "İzle") { url in
+            addFolder(url)
         }
     }
 
     private func addQuickFolder(_ directory: FileManager.SearchPathDirectory) {
         guard let url = FileManager.default.urls(for: directory, in: .userDomainMask).first else { return }
+        addFolder(url)
+    }
+
+    private func addFolder(_ url: URL) {
         do {
             try watcher.addFolder(url: url)
         } catch {

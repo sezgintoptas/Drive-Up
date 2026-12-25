@@ -1,8 +1,7 @@
-import SwiftUI
 import AppKit
 import Carbon
+import SwiftUI
 
-/// Manages a single local key monitor so shortcut recording never leaks listeners.
 private final class KeyMonitorController {
     private var monitor: Any?
 
@@ -14,7 +13,7 @@ private final class KeyMonitorController {
     }
 
     func stop() {
-        if let monitor = monitor {
+        if let monitor {
             NSEvent.removeMonitor(monitor)
             self.monitor = nil
         }
@@ -25,7 +24,6 @@ private final class KeyMonitorController {
     }
 }
 
-@available(macOS 14.0, *)
 struct ShortcutRecorderView: View {
     let zone: DropZone
     @ObservedObject var manager: DropZoneManager
@@ -35,10 +33,6 @@ struct ShortcutRecorderView: View {
     @State private var showConflictAlert = false
     @State private var pendingBinding: ShortcutBinding?
     @State private var monitorController = KeyMonitorController()
-
-    private var effectiveBinding: ShortcutBinding? {
-        zone.shortcutBinding
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -54,23 +48,21 @@ struct ShortcutRecorderView: View {
                     Circle()
                         .fill(.red)
                         .frame(width: 6, height: 6)
-                    Text("Kayıt modu — modifier + tuş kombinasyonu basın")
+                    Text("Kayıt modu — değiştirici tuş ve bir tuşa basın")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
         }
-        .onDisappear {
-            stopRecording()
-        }
+        .onDisappear(perform: stopRecording)
         .alert("Kısayol Çakışması", isPresented: $showConflictAlert) {
-            Button("Yine de Ata") {
-                if let binding = pendingBinding {
+            if let binding = pendingBinding {
+                Button("Yine de Ata") {
                     manager.updateShortcut(id: zone.id, binding: binding)
                     pendingBinding = nil
                 }
             }
-            Button("İptal", role: .cancel) {
+            Button(pendingBinding == nil ? "Tamam" : "İptal", role: .cancel) {
                 pendingBinding = nil
             }
         } message: {
@@ -90,16 +82,8 @@ struct ShortcutRecorderView: View {
                     RoundedRectangle(cornerRadius: 5)
                         .strokeBorder(Color.accentColor, lineWidth: 1.5)
                 )
-        } else if let binding = effectiveBinding, binding.isEnabled {
-            Text(binding.displayLabel)
-                .font(.callout.monospaced())
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(Color.accentColor.opacity(0.12))
-                )
-                .foregroundStyle(Color.accentColor)
+        } else if let binding = zone.shortcutBinding, binding.isEnabled {
+            ShortcutBadgeView(label: binding.displayLabel)
         } else {
             Text("Yok")
                 .font(.callout)
@@ -110,15 +94,11 @@ struct ShortcutRecorderView: View {
     @ViewBuilder
     private var actionButtons: some View {
         if isRecording {
-            Button("İptal") {
-                stopRecording()
-            }
-            .controlSize(.small)
+            Button("İptal", action: stopRecording)
+                .controlSize(.small)
         } else {
-            Button("Değiştir") {
-                startRecording()
-            }
-            .controlSize(.small)
+            Button("Değiştir", action: startRecording)
+                .controlSize(.small)
 
             if zone.shortcutBinding != nil {
                 Button("Kaldır") {
@@ -135,13 +115,12 @@ struct ShortcutRecorderView: View {
         let targetZoneID = zone.id
 
         monitorController.start { event in
-            let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
-
             if event.keyCode == UInt16(kVK_Escape) {
                 DispatchQueue.main.async { stopRecording() }
                 return true
             }
 
+            let flags = event.modifierFlags.intersection(ShortcutBinding.relevantModifiers)
             let newBinding = ShortcutBinding(keyCode: event.keyCode, modifierFlags: flags.rawValue)
             let conflict = ConflictChecker.check(
                 keyCode: event.keyCode,
@@ -165,19 +144,19 @@ struct ShortcutRecorderView: View {
     private func applyConflictResult(_ conflict: ConflictChecker.ConflictType, binding: ShortcutBinding) {
         switch conflict {
         case .noModifier:
-            conflictMessage = "En az bir modifier tuşu (⌃, ⌥, ⌘, ⇧) gerekli."
+            conflictMessage = "En az bir değiştirici tuş (⌃, ⌥, ⌘, ⇧) gerekli."
             pendingBinding = nil
             showConflictAlert = true
         case .systemBlocked(let reason):
-            conflictMessage = "Bu kısayol macOS sistemi tarafından kullanılıyor:\n\(reason)\n\nBu kısayol atanamaz."
+            conflictMessage = "Bu kısayol macOS sistemi tarafından kullanılıyor: \(reason). Atanamaz."
             pendingBinding = nil
             showConflictAlert = true
         case .inAppDuplicate(let zoneName):
-            conflictMessage = "Bu kısayol zaten \"\(zoneName)\" klasörüne atanmış.\nDeğiştirmek ister misiniz?"
+            conflictMessage = "Bu kısayol zaten \"\(zoneName)\" klasörüne atanmış. Değiştirmek ister misiniz?"
             pendingBinding = binding
             showConflictAlert = true
         case .potentialConflict(let warning):
-            conflictMessage = "Uyarı: \(warning)\n\nYine de atamak ister misiniz?"
+            conflictMessage = "Uyarı: \(warning). Yine de atamak ister misiniz?"
             pendingBinding = binding
             showConflictAlert = true
         case .none:

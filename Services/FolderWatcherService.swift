@@ -1,6 +1,4 @@
 import Foundation
-import Combine
-import AppKit
 
 struct WatchedFolder: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
@@ -27,7 +25,7 @@ struct WatchedFileSuggestion: Identifiable, Equatable {
     }
 }
 
-/// Watches user-selected folders (such as Downloads or Desktop) and suggests one-click moves for new files.
+/// Watches user-selected folders and suggests one-click moves for newly arrived files.
 final class FolderWatcherService: ObservableObject {
     static let shared = FolderWatcherService()
 
@@ -37,7 +35,7 @@ final class FolderWatcherService: ObservableObject {
     @Published var isEnabled: Bool {
         didSet {
             UserDefaults.standard.set(isEnabled, forKey: enabledKey)
-            restartAll()
+            startAll()
         }
     }
     @Published var suggestions: [WatchedFileSuggestion] = []
@@ -48,7 +46,6 @@ final class FolderWatcherService: ObservableObject {
     private let ignoredExtensions: Set<String> = ["download", "crdownload", "part", "tmp", "opdownload"]
 
     private var monitors: [UUID: DispatchSourceFileSystemObject] = [:]
-    private var fileDescriptors: [UUID: Int32] = [:]
     private var securityScopedURLs: [UUID: URL] = [:]
     private var knownEntries: [UUID: Set<String>] = [:]
     private let watchQueue = DispatchQueue(label: "com.driveup.folderwatcher")
@@ -67,20 +64,11 @@ final class FolderWatcherService: ObservableObject {
     }
 
     func stopAll() {
-        for (_, monitor) in monitors {
-            monitor.cancel()
-        }
+        for (_, monitor) in monitors { monitor.cancel() }
         monitors.removeAll()
-        for (_, url) in securityScopedURLs {
-            url.stopAccessingSecurityScopedResource()
-        }
+        for (_, url) in securityScopedURLs { url.stopAccessingSecurityScopedResource() }
         securityScopedURLs.removeAll()
-        fileDescriptors.removeAll()
         knownEntries.removeAll()
-    }
-
-    func restartAll() {
-        startAll()
     }
 
     func addFolder(url: URL) throws {
@@ -106,77 +94,54 @@ final class FolderWatcherService: ObservableObject {
     }
 
     func moveSuggestion(_ suggestion: WatchedFileSuggestion, to zone: DropZone, completion: ((Error?) -> Void)? = nil) {
-        guard let folder = watchedFolders.first(where: { $0.id == suggestion.watchedFolderID }) else {
+        guard watchedFolders.contains(where: { $0.id == suggestion.watchedFolderID }) else {
             dismissSuggestion(id: suggestion.id)
             completion?(nil)
             return
         }
 
-        let sourceURL = suggestion.fileURL
-        DispatchQueue.global(qos: .userInitiated).async {
-            var moveError: Error?
-            do {
-                try BookmarkHelper.shared.accessResource(from: folder.bookmarkData) { _ in
-                    do {
-                        try BookmarkHelper.shared.accessResource(from: zone.bookmarkData) { destinationURL in
-                            let result = FileTransferService.shared.transferBatch(
-                                sourceURLs: [sourceURL],
-                                to: destinationURL,
-                                isCopy: false
-                            )
-                            moveError = result.error
-                        }
-                    } catch {
-                        moveError = error
-                    }
-                }
-            } catch {
-                moveError = error
+        TransferCoordinator.shared.transfer(sourceURLs: [suggestion.fileURL], to: zone, isCopy: false) { [weak self] error in
+            if error == nil {
+                self?.dismissSuggestion(id: suggestion.id)
             }
-
-            DispatchQueue.main.async {
-                if moveError == nil {
-                    self.dismissSuggestion(id: suggestion.id)
-                }
-                completion?(moveError)
-            }
+            completion?(error)
         }
     }
 
     private func startWatching(_ folder: WatchedFolder) {
-        guard let resolvedURL = BookmarkHelper.shared.restoreURL(from: folder.bookmarkData) else { return }
-        let didStart = resolvedURL.startAccessingSecurityScopedResource()
-        if didStart {
-            securityScopedURLs[folder.id] = resolvedURL
+        let folderID = folder.id
+        guard let resolvedURL = try? BookmarkHelper.shared.resolveURL(
+            from: folder.bookmarkData,
+            fallbackPath: folder.path,
+            onRenew: { [weak self] newData in
+                DispatchQueue.main.async {
+                    self?.updateBookmark(forID: folderID, newData: newData)
+                }
+            }
+        ) else {
+            return
+        }
+
+        if resolvedURL.startAccessingSecurityScopedResource() {
+            securityScopedURLs[folderID] = resolvedURL
         }
 
         let fd = open(resolvedURL.path, O_EVTONLY)
         guard fd >= 0 else {
-            if didStart {
-                resolvedURL.stopAccessingSecurityScopedResource()
-                securityScopedURLs.removeValue(forKey: folder.id)
+            if let url = securityScopedURLs.removeValue(forKey: folderID) {
+                url.stopAccessingSecurityScopedResource()
             }
             return
         }
 
-        fileDescriptors[folder.id] = fd
-        knownEntries[folder.id] = listValidEntries(in: resolvedURL)
-
-        let source = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: fd,
-            eventMask: [.write, .rename],
-            queue: watchQueue
-        )
-
+        knownEntries[folderID] = listValidEntries(in: resolvedURL)
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename], queue: watchQueue)
         source.setEventHandler { [weak self] in
             self?.handleFolderChange(folder: folder, url: resolvedURL)
         }
+        source.setCancelHandler { close(fd) }
 
-        source.setCancelHandler {
-            close(fd)
-        }
-
-        monitors[folder.id] = source
+        monitors[folderID] = source
         source.resume()
     }
 
@@ -186,8 +151,12 @@ final class FolderWatcherService: ObservableObject {
         if let url = securityScopedURLs.removeValue(forKey: id) {
             url.stopAccessingSecurityScopedResource()
         }
-        fileDescriptors.removeValue(forKey: id)
         knownEntries.removeValue(forKey: id)
+    }
+
+    private func updateBookmark(forID id: UUID, newData: Data) {
+        guard let index = watchedFolders.firstIndex(where: { $0.id == id }) else { return }
+        watchedFolders[index].bookmarkData = newData
     }
 
     private func handleFolderChange(folder: WatchedFolder, url: URL) {
@@ -233,9 +202,8 @@ final class FolderWatcherService: ObservableObject {
     }
 
     private func saveFolders() {
-        if let encoded = try? JSONEncoder().encode(watchedFolders) {
-            UserDefaults.standard.set(encoded, forKey: foldersKey)
-        }
+        guard let encoded = try? JSONEncoder().encode(watchedFolders) else { return }
+        UserDefaults.standard.set(encoded, forKey: foldersKey)
     }
 
     private func loadFolders() {

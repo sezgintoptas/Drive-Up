@@ -1,15 +1,14 @@
 import Foundation
-import Combine
 
 /// Shared observable progress and cancellation state for active file transfers.
 final class TransferProgressState: ObservableObject {
     static let shared = TransferProgressState()
 
-    @Published private(set) var isTransferring: Bool = false
-    @Published private(set) var currentFileName: String = ""
-    @Published private(set) var completedFiles: Int = 0
-    @Published private(set) var totalFiles: Int = 0
-    @Published private(set) var progress: Double = 0.0
+    @Published private(set) var isTransferring = false
+    @Published private(set) var currentFileName = ""
+    @Published private(set) var completedFiles = 0
+    @Published private(set) var totalFiles = 0
+    @Published private(set) var progress = 0.0
 
     private let lock = NSLock()
     private var cancelled = false
