@@ -52,10 +52,20 @@ jobs:
           "build/DriveUp.xcarchive/Products/Applications/Drive Up.app" \
           "payload/DriveUp.app.zip"
 
+    - name: Build Installer Package (.pkg)
+      shell: bash
+      run: |
+        set -euo pipefail
+        bash scripts/build-installer.sh \
+          "build/DriveUp.xcarchive/Products/Applications/Drive Up.app" \
+          "payload"
+
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        files: payload/DriveUp.app.zip
+        files: |
+          payload/DriveUp.app.zip
+          payload/DriveUp-Installer.pkg
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

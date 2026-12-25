@@ -22,9 +22,9 @@
 
 ### GitHub Release'ten (Önerilen)
 
-1. [Releases](https://github.com/sezgintoptas/Drive-Up/releases/latest) sayfasından `DriveUp.app.zip` dosyasını indirin
-2. ZIP'i açın ve `Drive Up.app`'ı **Uygulamalar** klasörüne taşıyın
-3. İlk açılışta sağ tıklayıp "Aç"ı seçin (unsigned uygulama uyarısı)
+1. [Releases](https://github.com/sezgintoptas/Drive-Up/releases/latest) sayfasından `DriveUp-Installer.pkg` dosyasını indirin
+2. Pakete çift tıklayın; imzasız kişisel sürüm olduğu için macOS uyarı verirse **Sağ Tık → Aç** (veya **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç**) ile onaylayın
+3. Kurulum sihirbazı `Drive Up.app` dosyasını otomatik olarak **Uygulamalar** klasörüne yükler (`DriveUp.app.zip` uygulama içi otomatik güncelleme için sürümle birlikte yayınlanmaya devam eder)
 
 ### Kaynak Koddan Derleme
 
